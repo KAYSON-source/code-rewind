@@ -5,7 +5,8 @@
 
   const R = window.REWIND
   const S = R.stats
-  let lang = R.lang
+  // A shared demo page follows the visitor's browser language.
+  let lang = R.autoLang && /^zh/i.test(navigator.language || '') ? 'zh' : R.lang
   let t = R.strings[lang]
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -176,7 +177,7 @@
 
     list.push(() => `
       ${print(titleText(), 'word')}
-      <p class="after">${esc(t.intro)}</p>`)
+      <p class="after">${esc(R.demo ? t.demoIntro : t.intro)}</p>`)
 
     list.push(() => `
       <p class="lead">${esc(S.mode === 'everyone' ? t.commitsLeadTeam : t.commitsLead)}</p>
@@ -476,7 +477,7 @@
 
         ${hasAi() ? `<section class="block wide"><h2>${esc(t.aiLead)}</h2>${aiCards()}</section>` : ''}
       </div>
-      <p class="foot">${esc(fill(t.footer, { version: R.version }))}</p>`
+      <p class="foot">${R.demo ? `${esc(t.demoFoot)} <code>npx code-rewind</code><br>` : ''}${esc(fill(t.footer, { version: R.version }))}</p>`
   }
 
   // ---------- poster ----------

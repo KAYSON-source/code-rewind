@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A livelier demo year, with a launch week and a 03:47 "ship it 🚀".
+- Live demo page for GitHub Pages (`docs/index.html`), which follows the browser's language.
+- Scripts to render the README images and a vertical promo video.
+
 ## 0.1.0
 
 First release.

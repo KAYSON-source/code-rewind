@@ -7,9 +7,9 @@
 One command turns your git history into a year-in-review you can flip through,
 plus a poster you can share. It runs on your machine and uploads nothing.
 
-[中文说明](README.zh-CN.md)
+**[Try the live demo](https://kayson-source.github.io/code-rewind/)** · [中文说明](README.zh-CN.md)
 
-<img src="docs/poster-en.jpg" alt="A code-rewind poster: 834 commits, a dot calendar of the year, and the persona 'The AI Pilot'" width="420">
+<img src="docs/poster-en.jpg" alt="A code-rewind poster: 1,369 commits, a dot calendar of the year, and the persona 'The AI Pilot'" width="420">
 
 </div>
 
@@ -25,8 +25,9 @@ browser opens on your year:
 | ![Commit count slide](docs/story-commits.png) | ![Dot calendar slide](docs/story-calendar.png) |
 | ![Peak hour slide](docs/story-clock.png) | ![Persona slide](docs/story-persona.png) |
 
-Want to see it before pointing it at your own code? `npx code-rewind --demo`
-shows a made-up developer's year.
+Want to see it before pointing it at your own code? Open the
+[live demo](https://kayson-source.github.io/code-rewind/), or run
+`npx code-rewind --demo` for a made-up developer's year.
 
 ## What you get
 

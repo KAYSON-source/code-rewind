@@ -21,7 +21,7 @@ function escapeHtml(s) {
 
 /**
  * @param {import('../stats.js').Stats} stats
- * @param {{ lang: 'en' | 'zh', version: string }} opts
+ * @param {{ lang: 'en' | 'zh', version: string, demo?: boolean, autoLang?: boolean }} opts
  */
 export function buildReport(stats, opts) {
   const t = STRINGS[opts.lang]
@@ -30,6 +30,6 @@ export function buildReport(stats, opts) {
     .replace('{{lang}}', opts.lang === 'zh' ? 'zh-CN' : 'en')
     .replace('{{title}}', () => escapeHtml(title))
     .replace('/*{{css}}*/', () => read('report.css'))
-    .replace('/*{{data}}*/', () => `window.REWIND = ${scriptJson({ stats, strings: STRINGS, lang: opts.lang, version: opts.version })};`)
+    .replace('/*{{data}}*/', () => `window.REWIND = ${scriptJson({ stats, strings: STRINGS, lang: opts.lang, version: opts.version, demo: !!opts.demo, autoLang: !!opts.autoLang })};`)
     .replace('/*{{js}}*/', () => read('report.js'))
 }

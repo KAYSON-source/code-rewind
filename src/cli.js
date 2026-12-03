@@ -178,7 +178,7 @@ export async function main(argv = process.argv.slice(2)) {
   if (!o['no-html']) {
     reportPath = resolve(o.out ?? join(tmpdir(), 'code-rewind', `code-rewind-${year}${o.demo ? '-demo' : ''}.html`))
     mkdirSync(dirname(reportPath), { recursive: true })
-    writeFileSync(reportPath, buildReport(stats, { lang, version: VERSION }))
+    writeFileSync(reportPath, buildReport(stats, { lang, version: VERSION, demo: !!o.demo }))
     if (!o['no-open'] && !process.env.CI) opened = openInBrowser(reportPath)
   }
 

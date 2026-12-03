@@ -66,14 +66,17 @@ export function demoCommits(year, seed = 2026) {
     const date = new Date(Date.UTC(year, 0, 1) + d * 86400000)
     const month = date.getUTCMonth()
     const weekday = date.getUTCDay()
-    // A three-week holiday in August, a 40-day streak in spring, quieter weekends.
+    // A three-week holiday in August, a 40-day streak in spring, quieter weekends,
+    // more work as the year goes on, and a launch week in October.
     if (month === 7 && date.getUTCDate() >= 4 && date.getUTCDate() <= 25) continue
     const inStreak = d >= 70 && d < 110
+    const launch = month === 9 && date.getUTCDate() >= 12 && date.getUTCDate() <= 17
     const weekend = weekday === 0 || weekday === 6
-    const activeChance = inStreak ? 1 : weekend ? 0.35 : 0.8
+    const activeChance = inStreak || launch ? 1 : weekend ? 0.35 : 0.82
     if (rand() > activeChance) continue
-    const busy = rand() < 0.05 ? 9 : 0
-    const count = 1 + Math.floor(rand() * (weekend ? 3 : 6)) + busy
+    const ramp = 1 + d / days
+    const busy = launch ? 10 + Math.floor(rand() * 12) : rand() < 0.05 ? 9 : 0
+    const count = 1 + Math.floor(rand() * (weekend ? 3 : 6) * ramp) + busy
     for (let i = 0; i < count; i++) {
       // Evenings and late nights, with a smaller afternoon hump.
       const r = rand()
@@ -98,15 +101,27 @@ export function demoCommits(year, seed = 2026) {
         day: date.toISOString().slice(0, 10),
         hour,
         weekday,
-        subject: rand() < 0.03 ? pick(['wip', 'fix', '✨', 'ok now it works']) : subject,
+        subject: rand() < 0.03 ? pick(FUNNY) : subject,
         body: ai ? 'Co-authored-by: Claude <noreply@anthropic.com>' : '',
         coAuthors: ai ? ['Claude <noreply@anthropic.com>'] : [],
         files,
       })
     }
   }
+  // Launch night: the commit every developer has made at least once.
+  const launchNight = `${year}-10-17T03:47:00+08:00`
+  if (Date.parse(launchNight) <= Date.now() || year < now.getFullYear()) {
+    commits.push({
+      hash: 'demo-launch', repo: 'atlas-web', authorName: 'Ada', authorEmail: 'ada@example.com',
+      date: launchNight, ts: Date.parse(launchNight), day: `${year}-10-17`, hour: 3, weekday: new Date(Date.UTC(year, 9, 17)).getUTCDay(),
+      subject: 'ship it 🚀', body: 'Co-authored-by: Claude <noreply@anthropic.com>', coAuthors: ['Claude <noreply@anthropic.com>'],
+      files: [{ path: 'src/pages/Dashboard.tsx', add: 12, del: 3, binary: false }],
+    })
+  }
   return commits.sort((a, b) => a.ts - b.ts)
 }
+
+const FUNNY = ['wip', 'fix', '✨', 'ok now it works', 'please work', 'final final v2', 'it was DNS', 'undo the undo']
 
 /** Made-up AI usage to go with the demo commits. */
 export function demoAi() {

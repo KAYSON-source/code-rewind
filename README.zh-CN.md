@@ -7,7 +7,7 @@
 一条命令，把 git 提交历史变成可以翻页浏览的年度报告，外加一张能直接分享的海报。
 全部在本地运行，不上传任何数据。
 
-[English](README.md)
+**[在线体验 demo](https://kayson-source.github.io/code-rewind/)** · [English](README.md)
 
 <img src="docs/poster-zh.jpg" alt="code-rewind 海报示例" width="420">
 
@@ -19,7 +19,7 @@ npx code-rewind
 
 在某个仓库里运行，或者在放了很多仓库的文件夹（比如 `~/code`）里运行，浏览器就会打开你的年度报告。
 
-想先看看效果？运行 `npx code-rewind --demo`，会展示一位虚构开发者的一年。
+想先看看效果？打开[在线 demo](https://kayson-source.github.io/code-rewind/)，或者运行 `npx code-rewind --demo`，会展示一位虚构开发者的一年。
 
 ## 你会得到什么
 

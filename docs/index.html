@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="generator" content="code-rewind">
+<title>Ada&#39;s 2026, rewound</title>
+<style>
+/* Two-ink risograph print: fluorescent pink and medium blue on cool paper.
+   Big numbers are printed twice, slightly out of register, the way riso
+   posters come out of the drum. That overprint is the one loud thing here. */
+
+:root {
+  --paper: #eceff3;
+  --paper-deep: #dfe3ea;
+  --blue: #2a46e8;
+  --ink: #1b2a8f;          /* text: the blue ink, printed dense */
+  --pink: #ff3d9a;
+  --faint: #c3c9d8;         /* empty days, rules */
+  --muted: #5b6492;
+
+  --display: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --text: "Avenir Next", "Segoe UI", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+
+  --misreg-x: 0.045em;
+  --misreg-y: 0.03em;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .15 0 0 0 0 .45 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.0625rem/1.55 var(--text);
+  font-feature-settings: "tnum" 1;
+  min-height: 100vh;
+}
+body::after {
+  /* paper grain over everything, printed-matter feel */
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--grain);
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+  z-index: 50;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+.noscript { padding: 2rem; }
+
+/* ---------- Overprinted type ---------- */
+
+.print {
+  position: relative;
+  display: inline-block;
+  color: var(--blue);
+  isolation: isolate;
+}
+.print::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: var(--pink);
+  transform: translate(var(--misreg-x), var(--misreg-y));
+  mix-blend-mode: multiply;
+  z-index: -1;
+  white-space: nowrap;
+}
+.big {
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: condensed;
+  line-height: 0.82;
+  letter-spacing: -0.01em;
+  font-size: clamp(5.5rem, 21vw, 17rem);
+  white-space: nowrap;
+}
+.big.medium { font-size: clamp(3.6rem, 12vw, 9.5rem); line-height: 0.9; }
+.big.word { font-size: clamp(3rem, 10vw, 8rem); line-height: 0.95; white-space: normal; text-wrap: balance; }
+.big.word::before { white-space: normal; }
+
+/* ---------- Story ---------- */
+
+.story {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--paper);
+  overflow: hidden;
+}
+.story[hidden] { display: none; }
+.story-top {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: max(1rem, env(safe-area-inset-top)) clamp(1rem, 4vw, 3rem) 0;
+}
+.ticks {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ticks li {
+  flex: 1;
+  height: 4px;
+  background: var(--faint);
+  transition: background-color 200ms;
+}
+.ticks li.done { background: var(--blue); }
+.ticks li.now { background: var(--pink); }
+.story-tools { display: flex; gap: 1.25rem; }
+.link {
+  background: none;
+  border: 0;
+  padding: 0.25rem 0;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.link:hover { color: var(--ink); }
+
+.slides { position: relative; overflow: hidden; }
+.slide {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: clamp(1.5rem, 6vh, 4.5rem) clamp(1.25rem, 7vw, 6rem) 2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  visibility: hidden;
+}
+.slide.active { visibility: visible; }
+.slide-inner { width: 100%; max-width: 62rem; }
+.lead {
+  font-size: clamp(1.125rem, 2.2vw, 1.5rem);
+  margin: 0 0 1.25rem;
+  color: var(--ink);
+  max-width: 34em;
+}
+.after {
+  font-size: clamp(1.0625rem, 1.9vw, 1.3125rem);
+  margin: 1.5rem 0 0;
+  max-width: 36em;
+}
+.after + .after { margin-top: 0.6rem; }
+.unit {
+  font-family: var(--display);
+  font-weight: 700;
+  font-stretch: condensed;
+  font-size: clamp(1.5rem, 3.6vw, 2.75rem);
+  color: var(--pink);
+  margin-left: 0.3em;
+  white-space: nowrap;
+}
+.quote {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.2em 0.6em;
+  background: var(--paper-deep);
+  border-left: 4px solid var(--pink);
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 3rem;
+  align-items: flex-end;
+}
+.split .label { display: block; color: var(--muted); font-size: 1rem; margin-top: 0.5rem; }
+.chart { margin-top: clamp(1.5rem, 4vh, 2.75rem); }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.story-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 clamp(1rem, 4vw, 3rem) max(1.25rem, env(safe-area-inset-bottom));
+}
+.hint { color: var(--muted); font-size: 0.875rem; text-align: center; }
+.nav-btn {
+  border: 2px solid var(--blue);
+  background: transparent;
+  color: var(--blue);
+  padding: 0.55rem 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-width: 7rem;
+  border-radius: 999px;
+}
+.nav-btn.primary { background: var(--blue); color: var(--paper); }
+.nav-btn:disabled { opacity: 0.35; cursor: default; }
+.nav-btn:not(:disabled):hover { border-color: var(--pink); }
+.nav-btn.primary:not(:disabled):hover { background: var(--pink); }
+
+/* Entrance: the pink plate slides into misregistration, numbers count up. */
+.slide.active .print::before { animation: register 700ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes register {
+  from { transform: translate(0, 0); opacity: 0; }
+  to { transform: translate(var(--misreg-x), var(--misreg-y)); opacity: 1; }
+}
+
+/* Persona sticker */
+.sticker {
+  display: inline-block;
+  background: var(--pink);
+  color: var(--paper);
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: condensed;
+  font-size: clamp(2.75rem, 9vw, 7rem);
+  line-height: 1;
+  padding: 0.12em 0.3em 0.16em;
+  transform: rotate(-2.5deg);
+  box-shadow: 0.08em 0.08em 0 var(--blue);
+}
+.badges { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.75rem; padding: 0; list-style: none; }
+.badges li {
+  border: 2px solid var(--blue);
+  color: var(--blue);
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+/* Poster slide */
+.poster-wrap { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; }
+.poster-wrap canvas { width: 100%; height: auto; display: block; box-shadow: 0 0 0 1px var(--faint); background: var(--paper); }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+@media (max-width: 760px) {
+  .poster-wrap { grid-template-columns: 1fr; }
+  .poster-wrap canvas { max-width: 22rem; }
+  .hint { display: none; }
+  .nav-btn { min-width: 0; }
+}
+
+/* ---------- Overview ---------- */
+
+.overview {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1.25rem, 5vw, 3rem) 5rem;
+}
+.overview[hidden] { display: none; }
+.ov-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; margin-bottom: 2.5rem; }
+.ov-head h1 { margin: 0; font-weight: 800; }
+.ov-head .tools { display: flex; gap: 1.25rem; align-items: center; }
+.ov-title { font-family: var(--display); font-stretch: condensed; font-size: clamp(3rem, 9vw, 7rem); line-height: 0.9; }
+
+.strip {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.5rem 2rem;
+  padding: 1.75rem 0;
+  border-top: 3px solid var(--blue);
+  border-bottom: 1px solid var(--faint);
+  margin-bottom: 3rem;
+}
+.stat .v {
+  display: block;
+  font-family: var(--display);
+  font-stretch: condensed;
+  font-weight: 800;
+  font-size: clamp(2rem, 3.6vw, 3.1rem);
+  line-height: 1;
+  color: var(--blue);
+  white-space: nowrap;
+}
+.stat .k { color: var(--muted); font-size: 0.9375rem; }
+
+@media (max-width: 980px) { .strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+[tabindex="-1"]:focus { outline: none; }
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3rem 3.5rem; }
+.block { grid-column: span 6; min-width: 0; }
+.block.wide { grid-column: 1 / -1; }
+.block svg { display: block; width: 100%; height: auto; overflow: visible; }
+.block.third { grid-column: span 4; }
+.block h2 {
+  font-family: var(--display);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  margin: 0 0 1rem;
+  color: var(--ink);
+}
+@media (max-width: 860px) {
+  .block, .block.third { grid-column: 1 / -1; }
+}
+
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: grid; grid-template-columns: minmax(0, 13rem) 1fr auto; align-items: center; gap: 0.9rem; padding: 0.35rem 0; }
+.rows .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows .bar { height: 10px; background: var(--paper-deep); position: relative; }
+.rows .bar i { position: absolute; inset: 0 auto 0 0; background: var(--blue); }
+.rows li:first-child .bar i { background: var(--pink); }
+.rows .n { color: var(--muted); font-size: 0.9375rem; min-width: 3.5rem; text-align: right; }
+
+.moments { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem; }
+.moments .k { display: block; color: var(--muted); font-size: 0.9375rem; }
+.moments .s { font-weight: 600; overflow-wrap: anywhere; }
+.moments .m { color: var(--muted); font-size: 0.9375rem; }
+
+.words { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; margin: 1rem 0 0; padding: 0; list-style: none; align-items: baseline; }
+.words li { font-family: var(--display); font-stretch: condensed; font-weight: 700; color: var(--blue); }
+
+.ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem 2.5rem; }
+.ai-grid h3 { margin: 0 0 0.25rem; font-size: 1.0625rem; }
+.ai-grid p { margin: 0; color: var(--muted); }
+.ai-grid .v { font-family: var(--display); font-stretch: condensed; font-weight: 800; font-size: 2.5rem; color: var(--blue); line-height: 1.05; }
+
+.foot { margin-top: 4rem; padding-top: 1.25rem; border-top: 1px solid var(--faint); color: var(--muted); font-size: 0.875rem; }
+
+/* Chart text */
+.axis { font: 500 12px var(--text); fill: var(--muted); }
+.axis-strong { font: 700 13px var(--text); fill: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+</style>
+</head>
+<body>
+<noscript><p class="noscript">This report needs JavaScript to draw its charts.</p></noscript>
+
+<section id="story" class="story" aria-roledescription="carousel" hidden>
+  <div class="story-top">
+    <ol class="ticks" aria-hidden="true"></ol>
+    <div class="story-tools">
+      <button type="button" class="link" data-action="lang"></button>
+      <button type="button" class="link" data-action="skip"></button>
+    </div>
+  </div>
+  <div class="slides" aria-live="polite"></div>
+  <div class="story-nav">
+    <button type="button" class="nav-btn" data-action="prev"></button>
+    <span class="hint"></span>
+    <button type="button" class="nav-btn primary" data-action="next"></button>
+  </div>
+</section>
+
+<main id="overview" class="overview" hidden></main>
+
+<script>
+window.REWIND = {"stats":{"year":2026,"who":"Ada","mode":"me","totals":{"commits":1265,"additions":98871,"deletions":37003,"files":24,"repos":5,"reposScanned":5,"activeDays":233,"daysInYear":365,"daysElapsed":337,"languages":6},"daily":{"2026-01-01":4,"2026-01-02":6,"2026-01-03":3,"2026-01-04":3,"2026-01-05":5,"2026-01-06":6,"2026-01-08":5,"2026-01-09":2,"2026-01-11":3,"2026-01-12":3,"2026-01-13":5,"2026-01-14":2,"2026-01-15":3,"2026-01-16":4,"2026-01-17":3,"2026-01-19":1,"2026-01-20":4,"2026-01-21":2,"2026-01-22":3,"2026-01-23":4,"2026-01-26":5,"2026-01-27":2,"2026-01-28":5,"2026-02-01":3,"2026-02-02":3,"2026-02-06":12,"2026-02-07":2,"2026-02-09":1,"2026-02-10":4,"2026-02-12":7,"2026-02-13":5,"2026-02-14":1,"2026-02-15":1,"2026-02-16":3,"2026-02-17":6,"2026-02-18":5,"2026-02-19":4,"2026-02-20":4,"2026-02-25":6,"2026-02-26":5,"2026-02-27":2,"2026-02-28":4,"2026-03-01":1,"2026-03-02":1,"2026-03-03":4,"2026-03-04":1,"2026-03-05":3,"2026-03-08":2,"2026-03-09":4,"2026-03-10":4,"2026-03-12":7,"2026-03-13":3,"2026-03-14":4,"2026-03-15":2,"2026-03-16":8,"2026-03-17":2,"2026-03-18":5,"2026-03-19":7,"2026-03-20":3,"2026-03-21":2,"2026-03-22":1,"2026-03-23":3,"2026-03-24":2,"2026-03-25":2,"2026-03-26":4,"2026-03-27":1,"2026-03-28":4,"2026-03-29":1,"2026-03-30":3,"2026-03-31":4,"2026-04-01":2,"2026-04-02":7,"2026-04-03":2,"2026-04-04":3,"2026-04-05":4,"2026-04-06":8,"2026-04-07":6,"2026-04-08":6,"2026-04-09":2,"2026-04-10":4,"2026-04-11":4,"2026-04-12":4,"2026-04-13":4,"2026-04-14":5,"2026-04-15":4,"2026-04-16":1,"2026-04-17":6,"2026-04-18":1,"2026-04-19":1,"2026-04-20":2,"2026-04-21":5,"2026-04-22":4,"2026-04-23":1,"2026-04-24":4,"2026-04-30":1,"2026-05-01":1,"2026-05-04":7,"2026-05-05":5,"2026-05-06":7,"2026-05-07":8,"2026-05-08":12,"2026-05-09":1,"2026-05-11":3,"2026-05-12":5,"2026-05-14":6,"2026-05-15":7,"2026-05-18":8,"2026-05-19":10,"2026-05-20":5,"2026-05-21":6,"2026-05-22":7,"2026-05-23":3,"2026-05-24":3,"2026-05-25":4,"2026-05-27":4,"2026-05-28":8,"2026-05-29":1,"2026-05-30":3,"2026-05-31":5,"2026-06-01":11,"2026-06-02":5,"2026-06-03":4,"2026-06-04":7,"2026-06-05":8,"2026-06-07":2,"2026-06-08":9,"2026-06-09":18,"2026-06-10":3,"2026-06-12":5,"2026-06-15":2,"2026-06-16":5,"2026-06-18":4,"2026-06-19":2,"2026-06-22":5,"2026-06-23":1,"2026-06-24":6,"2026-06-25":9,"2026-06-27":1,"2026-06-30":2,"2026-07-01":4,"2026-07-02":4,"2026-07-03":2,"2026-07-04":3,"2026-07-06":3,"2026-07-09":4,"2026-07-10":6,"2026-07-11":3,"2026-07-14":2,"2026-07-15":5,"2026-07-17":2,"2026-07-20":11,"2026-07-21":16,"2026-07-22":3,"2026-07-23":2,"2026-07-24":9,"2026-07-26":4,"2026-07-28":4,"2026-07-29":9,"2026-07-31":1,"2026-08-03":11,"2026-08-26":18,"2026-08-28":2,"2026-08-31":1,"2026-09-02":5,"2026-09-03":3,"2026-09-04":5,"2026-09-06":2,"2026-09-07":5,"2026-09-09":2,"2026-09-10":7,"2026-09-11":16,"2026-09-13":1,"2026-09-14":8,"2026-09-15":10,"2026-09-16":5,"2026-09-18":7,"2026-09-20":13,"2026-09-21":8,"2026-09-22":5,"2026-09-23":11,"2026-09-24":6,"2026-09-25":5,"2026-09-28":2,"2026-09-29":10,"2026-09-30":6,"2026-10-01":5,"2026-10-02":9,"2026-10-05":9,"2026-10-06":4,"2026-10-07":7,"2026-10-08":4,"2026-10-09":11,"2026-10-12":23,"2026-10-13":16,"2026-10-14":23,"2026-10-15":21,"2026-10-16":25,"2026-10-17":22,"2026-10-18":5,"2026-10-19":10,"2026-10-20":5,"2026-10-21":5,"2026-10-22":9,"2026-10-23":5,"2026-10-24":4,"2026-10-26":8,"2026-10-27":9,"2026-10-28":10,"2026-10-29":11,"2026-10-30":2,"2026-11-02":2,"2026-11-03":9,"2026-11-04":3,"2026-11-05":9,"2026-11-06":5,"2026-11-09":9,"2026-11-11":11,"2026-11-12":11,"2026-11-14":4,"2026-11-16":9,"2026-11-18":10,"2026-11-19":1,"2026-11-20":4,"2026-11-23":8,"2026-11-24":10,"2026-11-25":5,"2026-11-26":7,"2026-11-27":7,"2026-11-29":3,"2026-11-30":11,"2026-12-01":6,"2026-12-02":9,"2026-12-03":1},"byHour":[65,71,47,1,0,0,0,0,0,71,80,86,0,62,81,62,73,64,0,0,127,104,146,125],"byWeekday":[64,241,216,224,217,228,75],"byMonth":[83,78,88,91,129,109,97,32,142,262,138,16],"punchcard":[[1,0,2,0,0,0,0,0,0,4,5,8,0,3,1,3,2,4,0,0,9,2,8,12],[9,15,7,0,0,0,0,0,0,13,22,17,0,9,15,14,18,10,0,0,25,22,20,25],[16,9,9,0,0,0,0,0,0,12,14,20,0,11,13,13,15,17,0,0,17,9,21,20],[11,15,13,0,0,0,0,0,0,12,12,11,0,8,17,7,16,9,0,0,25,18,30,20],[11,15,2,0,0,0,0,0,0,13,10,17,0,11,13,10,10,13,0,0,28,18,27,19],[14,14,10,0,0,0,0,0,0,14,9,11,0,17,16,9,12,8,0,0,17,23,31,23],[3,3,4,1,0,0,0,0,0,3,8,2,0,3,6,6,0,3,0,0,6,12,9,6]],"streak":{"days":44,"start":"2026-03-12","end":"2026-04-24"},"longestBreak":{"days":22,"start":"2026-08-04","end":"2026-08-25"},"busiestDay":{"day":"2026-10-16","commits":25},"busiestMonth":9,"busiestWeekday":1,"peakHour":22,"chronotype":"night","dayparts":{"night":0.3596837944664032,"morning":0.18735177865612648,"afternoon":0.27035573122529644,"evening":0.1826086956521739},"weekendShare":0.10988142292490119,"languages":[{"name":"Go","color":"#00ADD8","lines":53843,"share":0.3997401536805375},{"name":"TypeScript","color":"#3178c6","lines":43671,"share":0.324221389064182},{"name":"Rust","color":"#dea584","lines":17192,"share":0.12763651211997476},{"name":"Python","color":"#3572A5","lines":9683,"share":0.0718883403244367},{"name":"Lua","color":"#000080","lines":4920,"share":0.03652696833586993},{"name":"CSS","color":"#663399","lines":2453,"share":0.018211514904042467},{"name":"Markdown","color":"#083fa1","lines":1004,"share":0.007453877278295408},{"name":"TOML","color":"#9c4221","lines":733,"share":0.0054419243476001335},{"name":"Shell","color":"#89e051","lines":617,"share":0.0045807194030958835},{"name":"JSON","color":"#292929","lines":579,"share":0.004298600541965181}],"repos":[{"name":"atlas-api","commits":517,"additions":39785,"deletions":15334},{"name":"atlas-web","commits":425,"additions":34640,"deletions":12063},{"name":"tiny-raytracer","commits":160,"additions":12908,"deletions":5017},{"name":"ml-notebooks","commits":98,"additions":6819,"deletions":2864},{"name":"dotfiles","commits":65,"additions":4719,"deletions":1725}],"topFiles":[{"repo":"atlas-api","path":"internal/billing/invoice.go","commits":414},{"repo":"atlas-web","path":"src/pages/Dashboard.tsx","commits":389},{"repo":"atlas-api","path":"internal/api/routes.go","commits":217},{"repo":"atlas-web","path":"src/components/InvoiceTable.tsx","commits":205},{"repo":"tiny-raytracer","path":"src/bvh.rs","commits":197}],"firstCommit":{"subject":"feat: add dark mode toggle","repo":"atlas-api","date":"2026-01-01T01:00:00+08:00","day":"2026-01-01","hour":1,"minute":0},"lastCommit":{"subject":"test: cover search edge cases","repo":"atlas-api","date":"2026-12-03T09:53:00+08:00","day":"2026-12-03","hour":9,"minute":53},"biggestCommit":{"subject":"refactor: simplify rate limit state","repo":"atlas-api","date":"2026-04-04T10:20:00+08:00","day":"2026-04-04","hour":10,"minute":20,"lines":966},"latestNight":{"subject":"ship it 🚀","repo":"atlas-web","date":"2026-10-17T03:47:00+08:00","day":"2026-10-17","hour":3,"minute":47},"messages":{"avgLength":27,"shortest":{"subject":"✨","repo":"tiny-raytracer","date":"2026-04-10T16:25:00+08:00","day":"2026-04-10","hour":16,"minute":25},"types":{"feat":381,"chore":136,"test":125,"perf":59,"refactor":134,"fix":319,"other":35,"docs":76},"topWords":[["dark",89],["mode",89],["toggle",89],["migration",86],["invoice",83],["endpoint",81],["shader",77],["avatar",76],["introduce",75],["retries",75],["export",75],["implement",72]],"emoji":7},"ai":{"coAuthored":325,"coAuthoredShare":0.25691699604743085,"byTool":{"Claude":325},"claude":{"sessions":412,"projects":9,"prompts":3870,"replies":25110,"activeDays":168,"busiestDay":null,"tokens":{"input":0,"output":9120000,"cacheRead":0,"cacheWrite":0,"total":1284000000},"topModel":"claude-opus-5-5"},"codex":{"sessions":96,"prompts":640,"activeDays":51,"busiestDay":null,"tokens":{"input":0,"output":1400000,"cached":0,"total":212000000},"topModel":null}},"persona":{"primary":"aiPilot","badges":["aiPilot","marathoner","nightOwl","dailyDriver"]}},"strings":{"en":{"locale":"en-US","title":"{year}, rewound","titleFor":"{who}'s {year}, rewound","team":"The team","play":"Play","skip":"Skip to summary","next":"Next","prev":"Back","close":"Close","tapHint":"Tap or press → to continue","intro":"Every commit you made this year, played back. Counted on your machine; nothing leaves it.","demoIntro":"Ada is made up, and so is her year. Run npx code-rewind in a terminal to see yours.","demoFoot":"This page shows made-up data. For your own year, run","switchLang":"中文","commitsLead":"This year you made","commitsLeadTeam":"This year the team made","commitsUnit":"{n|commit|commits}","commitsAcross":"across {repos} repositories, on {days} of {total} days.","commitsAcrossOne":"in one repository, on {days} of {total} days.","linesLead":"You changed","linesUnit":"lines of code","linesAdded":"added","linesDeleted":"deleted","linesNet":"Net change: {net} lines.","linesCleaner":"You deleted more than you wrote. That takes discipline.","linesGrower":"For every line you removed, you wrote {ratio} new ones.","linesFiles":"{files} files touched along the way.","calendarLead":"Your year, one dot per day","calendarBusiest":"Your busiest day was {date}, with {n} {n|commit|commits}.","calendarLegendLess":"less","calendarLegendMore":"more","streakLead":"Your longest streak","streakUnit":"{n|day|days} in a row","streakRange":"{start} to {end}","breakLine":"Your longest break lasted {n} {n|day|days}, {start} to {end}. Hopefully somewhere nice.","noBreak":"You never took more than a day off between commits.","clockLead":"Your peak hour","clockLine":"Most of your commits landed around {hour}.","chrono_night":"You do your best work after dark.","chrono_morning":"You do your best work in the morning.","chrono_afternoon":"You do your best work in the afternoon.","chrono_evening":"You do your best work in the evening.","latestNight":"Latest night: {time} on {date}, when you committed","weekLead":"Your favourite day to commit","weekendLine":"{share} of your commits happened on weekends.","weekdays":["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"weekdaysShort":["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],"months":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"langLead":"You mostly wrote","langLine":"{share} of the lines you changed. {n} languages in total.","langOther":"Other","repoLead":"Your main project","repoLine":"{n} {n|commit|commits}, {share} of your year.","fileLine":"The file you could not leave alone: {file}, changed in {n} commits.","msgLead":"How you describe your work","msgTypes":{"feat":"features","fix":"fixes","refactor":"refactors","docs":"docs","test":"tests","perf":"performance","style":"style","chore":"chores","other":"other"},"msgAvg":"Your messages averaged {n} characters.","msgShortest":"Shortest message of the year:","msgWords":"Words you used most","aiLead":"Your AI pair programmers","aiCoauthored":"{n} commits co-authored by AI","aiUnit":"{n|commit|commits} with an AI co-author","aiShare":"{share} of your commits credit an AI co-author.","aiClaude":"Claude Code","aiCodex":"Codex","aiSessions":"{n} sessions","aiPrompts":"{n} prompts","aiTokens":"{n} tokens","aiDays":"on {n} days","aiModel":"mostly {model}","aiNone":"No AI co-authors found in your commits this year.","personaLead":"Your coding persona","badgesLead":"Also earned","posterLead":"Your year on one card","download":"Download image","copy":"Copy summary","copied":"Copied","seeAll":"See every number","replay":"Watch again","shareText":"My {year} in code: {commits} commits, {lines} lines changed, a {streak}-day streak. I am \"{persona}\". Made with code-rewind","overviewTitle":"Every number","ovCommits":"Commits","ovLines":"Lines changed","ovActive":"Active days","ovStreak":"Longest streak","ovRepos":"Repositories","ovFiles":"Files touched","ovHours":"Commits by hour","ovWeek":"Commits by weekday","ovMonths":"Commits by month","ovLangs":"Languages","ovRepoList":"Projects","ovFilesList":"Most edited files","ovMessages":"Commit messages","ovMoments":"Moments","ovFirst":"First commit","ovLast":"Last commit","ovBiggest":"Biggest commit","ovLatest":"Latest night","ovAi":"AI","footer":"Generated on your machine by code-rewind {version}. Nothing was uploaded.","daysUnit":"{n|day|days}","linesShort":"lines","commitsShort":"{n|commit|commits}","tScanning":"Looking for git repositories…","tReading":"Reading history","tNoRepos":"No git repositories found under {paths}.","tNoReposHint":"Run code-rewind inside a repository, or point it at a folder that contains some: code-rewind ~/code","tNoIdentity":"Could not tell which commits are yours: git has no user.email configured here.","tNoIdentityHint":"Pick one with --author, or use --everyone for all authors. Most active authors here:","tNoCommits":"No commits by {who} in {year} in {repos} {repos|repository|repositories}.","tNoCommitsAll":"No commits in {year} in {repos} {repos|repository|repositories}.","tNoCommitsHint":"Try another year with --year, more folders, or --author with another name or email.","tReport":"Report","tOpened":"opened in your browser","tSaved":"saved","tPersona":"Persona","tPeak":"Peak hour","tTopLang":"Top language","tBusiest":"Busiest day","tAiCommits":"AI co-authored commits","personas":{"nightOwl":["The Night Owl","Your best ideas showed up after dark."],"earlyBird":["The Early Bird","You shipped before most people had coffee."],"weekendWarrior":["The Weekend Warrior","Saturdays were for shipping."],"marathoner":["The Marathoner","You kept up a streak most people only plan."],"dailyDriver":["The Daily Driver","Code was part of almost every day."],"cleaner":["The Cleaner","You deleted more than you wrote. The codebase thanks you."],"firefighter":["The Firefighter","When something broke, you were there."],"polyglot":["The Polyglot","No single language could hold you."],"architect":["The Architect","Big commits for big ideas."],"sniper":["The Sniper","Small, precise commits, one after another."],"aiPilot":["The AI Pilot","You and your AI pair shipped this year together."],"novelist":["The Novelist","Your commit messages tell whole stories."],"emojiArtist":["The Emoji Artist","Why write words when ✨ will do?"],"builder":["The Steady Builder","Commit by commit, you built something."]}},"zh":{"locale":"zh-CN","title":"{year} 代码回放","titleFor":"{who} 的 {year} 代码回放","team":"团队","play":"开始播放","skip":"直接看总结","next":"下一页","prev":"上一页","close":"关闭","tapHint":"点击或按 → 继续","intro":"把你今年的每一次提交重新播放一遍。全部在你的电脑上统计，不上传任何数据。","demoIntro":"Ada 和她的这一年都是虚构的。在终端运行 npx code-rewind，看看你自己的。","demoFoot":"本页是虚构数据。想看你自己的一年，请运行","switchLang":"English","commitsLead":"今年你一共提交了","commitsLeadTeam":"今年团队一共提交了","commitsUnit":"次","commitsAcross":"分布在 {repos} 个仓库，{total} 天里有 {days} 天在写代码。","commitsAcrossOne":"集中在 1 个仓库，{total} 天里有 {days} 天在写代码。","linesLead":"你改动了","linesUnit":"行代码","linesAdded":"新增","linesDeleted":"删除","linesNet":"净变化 {net} 行。","linesCleaner":"删的比写的还多，这需要自律。","linesGrower":"每删掉 1 行，你就写下 {ratio} 行新代码。","linesFiles":"一路上动过 {files} 个文件。","calendarLead":"你的一年，一天一个点","calendarBusiest":"最忙的一天是 {date}，提交了 {n} 次。","calendarLegendLess":"少","calendarLegendMore":"多","streakLead":"最长连续提交","streakUnit":"天","streakRange":"{start} 至 {end}","breakLine":"最长一次休息了 {n} 天（{start} 至 {end}），希望你去了个好地方。","noBreak":"两次提交之间，你从没休息超过一天。","clockLead":"你的高峰时段","clockLine":"大部分提交都发生在 {hour} 前后。","chrono_night":"你是深夜效率型选手。","chrono_morning":"你是上午效率型选手。","chrono_afternoon":"你是下午效率型选手。","chrono_evening":"你是傍晚效率型选手。","latestNight":"最晚的一次：{date} {time}，你提交了","weekLead":"你最常提交的日子","weekendLine":"{share} 的提交发生在周末。","weekdays":["星期日","星期一","星期二","星期三","星期四","星期五","星期六"],"weekdaysShort":["日","一","二","三","四","五","六"],"months":["1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"],"langLead":"你写得最多的是","langLine":"占你改动行数的 {share}，全年共用了 {n} 种语言。","langOther":"其他","repoLead":"你的主力项目","repoLine":"{n} 次提交，占全年的 {share}。","fileLine":"你最放不下的文件：{file}，改了 {n} 次。","msgLead":"你怎么描述自己的工作","msgTypes":{"feat":"新功能","fix":"修复","refactor":"重构","docs":"文档","test":"测试","perf":"性能","style":"格式","chore":"杂项","other":"其他"},"msgAvg":"提交信息平均 {n} 个字符。","msgShortest":"全年最短的一条提交信息：","msgWords":"你最常用的词","aiLead":"你的 AI 搭档","aiCoauthored":"{n} 次提交有 AI 共同署名","aiUnit":"次提交有 AI 合著","aiShare":"{share} 的提交署上了 AI 合著者。","aiClaude":"Claude Code","aiCodex":"Codex","aiSessions":"{n} 个会话","aiPrompts":"{n} 条指令","aiTokens":"{n} tokens","aiDays":"共 {n} 天","aiModel":"主要用 {model}","aiNone":"今年的提交里没有发现 AI 合著者。","personaLead":"你的编程人格","badgesLead":"你还获得了","posterLead":"一张卡片看完你的一年","download":"下载图片","copy":"复制总结","copied":"已复制","seeAll":"查看全部数据","replay":"再看一遍","shareText":"我的 {year} 代码年报：{commits} 次提交，改动 {lines} 行，最长连续 {streak} 天。我是「{persona}」。由 code-rewind 生成","overviewTitle":"全部数据","ovCommits":"提交","ovLines":"改动行数","ovActive":"活跃天数","ovStreak":"最长连续","ovRepos":"仓库","ovFiles":"改动文件","ovHours":"按小时分布","ovWeek":"按星期分布","ovMonths":"按月份分布","ovLangs":"语言","ovRepoList":"项目","ovFilesList":"改得最多的文件","ovMessages":"提交信息","ovMoments":"时刻","ovFirst":"第一次提交","ovLast":"最后一次提交","ovBiggest":"最大的一次提交","ovLatest":"最晚的一次","ovAi":"AI","footer":"由 code-rewind {version} 在你的电脑上生成，没有上传任何数据。","daysUnit":"天","linesShort":"行","commitsShort":"次提交","tScanning":"正在查找 git 仓库…","tReading":"正在读取提交历史","tNoRepos":"在 {paths} 下没有找到 git 仓库。","tNoReposHint":"请在仓库里运行 code-rewind，或者指定一个包含仓库的文件夹：code-rewind ~/code","tNoIdentity":"无法判断哪些提交是你的：这里的 git 没有配置 user.email。","tNoIdentityHint":"用 --author 指定作者，或用 --everyone 统计所有人。这里最活跃的作者：","tNoCommits":"{year} 年在 {repos} 个仓库里没有找到 {who} 的提交。","tNoCommitsAll":"{year} 年在 {repos} 个仓库里没有找到任何提交。","tNoCommitsHint":"可以用 --year 换一年、加更多文件夹，或用 --author 换个名字或邮箱。","tReport":"报告","tOpened":"已在浏览器中打开","tSaved":"已保存","tPersona":"编程人格","tPeak":"高峰时段","tTopLang":"主力语言","tBusiest":"最忙的一天","tAiCommits":"AI 合著提交","personas":{"nightOwl":["夜猫子","灵感总在天黑以后到来。"],"earlyBird":["早起的鸟儿","别人还没喝上咖啡，你已经提交了代码。"],"weekendWarrior":["周末战士","周末也没闲着。"],"marathoner":["马拉松选手","别人只是计划连续打卡，你真的做到了。"],"dailyDriver":["日更选手","写代码几乎是你每天的日常。"],"cleaner":["代码清洁工","删的比写的多，代码库感谢你。"],"firefighter":["救火队员","哪里出问题，哪里就有你。"],"polyglot":["多语言玩家","一种语言可装不下你。"],"architect":["建筑师","大提交，装着大想法。"],"sniper":["狙击手","小而精准的提交，一个接一个。"],"aiPilot":["AI 驾驶员","今年的代码，有你也有你的 AI 搭档。"],"novelist":["小说家","你的提交信息能写成小说。"],"emojiArtist":["表情包艺术家","能用 ✨ 表达的，何必写字。"],"builder":["稳健建造者","一次次提交，你搭起了自己的东西。"]}}},"lang":"en","version":"0.1.0","demo":true,"autoLang":true};
+</script>
+<script>
+/* code-rewind report: story slides, an overview page, and a downloadable poster.
+   Plain browser JavaScript; all data comes from window.REWIND. */
+;(() => {
+  'use strict'
+
+  const R = window.REWIND
+  const S = R.stats
+  // A shared demo page follows the visitor's browser language.
+  let lang = R.autoLang && /^zh/i.test(navigator.language || '') ? 'zh' : R.lang
+  let t = R.strings[lang]
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  const story = document.getElementById('story')
+  const slidesEl = story.querySelector('.slides')
+  const ticksEl = story.querySelector('.ticks')
+  const overview = document.getElementById('overview')
+
+  // ---------- formatting ----------
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+  const isOne = (v) => Number(String(v).replace(/[^\d.]/g, '')) === 1
+  const fill = (tpl, vars) =>
+    tpl
+      .replace(/\{(\w+)\|([^|}]*)\|([^}]*)\}/g, (m, k, one, other) => (k in vars ? (isOne(vars[k]) ? one : other) : m))
+      .replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+  const nf = (n) => new Intl.NumberFormat(t.locale).format(n)
+  const compact = (n) => new Intl.NumberFormat(t.locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+  const pct = (x) => new Intl.NumberFormat(t.locale, { style: 'percent', maximumFractionDigits: 0 }).format(x)
+  const fmtDay = (d) => (d ? new Intl.DateTimeFormat(t.locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z')) : '')
+  const fmtDayLong = (d) => (d ? new Intl.DateTimeFormat(t.locale, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z')) : '')
+  const clock = (h, m = 0) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+  const persona = (key) => t.personas[key] || t.personas.builder
+  const titleText = () => (S.mode === 'everyone' ? fill(t.title, { year: S.year }) : fill(t.titleFor, { who: S.who, year: S.year }))
+
+  /** Overprinted text. `count` makes the number tick up when its slide opens. */
+  const print = (text, cls = '', count) =>
+    `<span class="print big ${cls}" data-text="${esc(text)}"${count != null ? ` data-count="${count}"` : ''}>${esc(text)}</span>`
+
+  // ---------- charts (SVG strings) ----------
+
+  const BLUE = '#2a46e8'
+  const PINK = '#ff3d9a'
+  const FAINT = '#c3c9d8'
+
+  function calendarSvg() {
+    const start = Date.UTC(S.year, 0, 1)
+    const first = new Date(start).getUTCDay()
+    const days = S.totals.daysInYear
+    const weeks = Math.ceil((days + first) / 7)
+    const cell = 14
+    const left = 30
+    const top = 20
+    const max = Math.max(1, ...Object.values(S.daily))
+    let dots = ''
+    let months = ''
+    let lastMonth = -1
+    for (let i = 0; i < days; i++) {
+      const date = new Date(start + i * 86400000)
+      const day = date.toISOString().slice(0, 10)
+      const col = Math.floor((i + first) / 7)
+      const row = (i + first) % 7
+      const cx = left + col * cell + cell / 2
+      const cy = top + row * cell + cell / 2
+      const n = S.daily[day] || 0
+      if (date.getUTCMonth() !== lastMonth) {
+        lastMonth = date.getUTCMonth()
+        if (col < weeks - 2) months += `<text class="axis" x="${left + col * cell}" y="12">${esc(t.months[lastMonth])}</text>`
+      }
+      if (!n) {
+        dots += `<circle cx="${cx}" cy="${cy}" r="1.6" fill="${FAINT}"/>`
+        continue
+      }
+      const r = 2.3 + 4.4 * Math.sqrt(n / max)
+      const color = n === max ? PINK : BLUE
+      dots += `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(2)}" fill="${color}"><title>${esc(fmtDay(day))}: ${n}</title></circle>`
+    }
+    const labels = [1, 3, 5].map((d) => `<text class="axis" x="0" y="${top + d * cell + cell / 2 + 4}">${esc(t.weekdaysShort[d])}</text>`).join('')
+    const w = left + weeks * cell
+    const h = top + 7 * cell
+    return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(t.calendarLead)}">${months}${labels}${dots}</svg>`
+  }
+
+  function clockSvg() {
+    const max = Math.max(1, ...S.byHour)
+    const c = 150
+    const inner = 54
+    const len = 82
+    let bars = ''
+    for (let h = 0; h < 24; h++) {
+      const a = (h / 24) * Math.PI * 2 - Math.PI / 2
+      const l = 3 + (S.byHour[h] / max) * len
+      const x1 = c + Math.cos(a) * inner
+      const y1 = c + Math.sin(a) * inner
+      const x2 = c + Math.cos(a) * (inner + l)
+      const y2 = c + Math.sin(a) * (inner + l)
+      const color = h === S.peakHour ? PINK : S.byHour[h] ? BLUE : FAINT
+      bars += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="9"><title>${clock(h)}: ${S.byHour[h]}</title></line>`
+    }
+    const marks = [0, 6, 12, 18]
+      .map((h) => {
+        const a = (h / 24) * Math.PI * 2 - Math.PI / 2
+        const r = inner - 16
+        return `<text class="axis" text-anchor="middle" x="${(c + Math.cos(a) * r).toFixed(1)}" y="${(c + Math.sin(a) * r + 4).toFixed(1)}">${h}</text>`
+      })
+      .join('')
+    return `<svg viewBox="0 0 300 300" role="img" aria-label="${esc(t.ovHours)}" style="max-width:300px">${bars}${marks}</svg>`
+  }
+
+  /** Vertical bars with labels underneath. */
+  function barsSvg(values, labels, { highlight = values.indexOf(Math.max(...values)), height = 140, label = '', bw = 34 } = {}) {
+    const max = Math.max(1, ...values)
+    const gap = 6
+    const w = values.length * (bw + gap) - gap
+    let out = ''
+    values.forEach((v, i) => {
+      const h = Math.max(v ? 3 : 1, (v / max) * height)
+      const x = i * (bw + gap)
+      out += `<rect x="${x}" y="${height - h}" width="${bw}" height="${h}" fill="${i === highlight && v ? PINK : v ? BLUE : FAINT}"><title>${esc(labels[i])}: ${v}</title></rect>`
+      out += `<text class="axis" text-anchor="middle" x="${x + bw / 2}" y="${height + 18}">${esc(labels[i])}</text>`
+    })
+    return `<svg viewBox="0 -4 ${w} ${height + 26}" role="img" aria-label="${esc(label)}">${out}</svg>`
+  }
+
+  /** Horizontal bar list: [{ name, value, note }] */
+  function rows(items) {
+    const max = Math.max(1, ...items.map((i) => i.value))
+    return `<ul class="rows">${items
+      .map(
+        (i) =>
+          `<li><span class="name" title="${esc(i.name)}">${esc(i.name)}</span><span class="bar"><i style="width:${((i.value / max) * 100).toFixed(1)}%"></i></span><span class="n">${esc(i.note ?? nf(i.value))}</span></li>`,
+      )
+      .join('')}</ul>`
+  }
+
+  function typeRows() {
+    return rows(
+      Object.entries(S.messages.types)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([k, v]) => ({ name: t.msgTypes[k] || k, value: v, note: pct(v / S.totals.commits) })),
+    )
+  }
+
+  function langRows(limit = 6) {
+    return rows(S.languages.slice(0, limit).map((l) => ({ name: l.name, value: l.lines, note: pct(l.share) })))
+  }
+
+  /** Keep the end of a path, which is the part people recognise. */
+  const shortPath = (p) => {
+    const parts = p.split('/')
+    return parts.length > 2 ? '…/' + parts.slice(-2).join('/') : p
+  }
+
+  const hasAi = () => S.ai.coAuthored > 0 || S.ai.claude || S.ai.codex
+
+  function aiCards(withCommits = true) {
+    const cards = []
+    if (withCommits && S.ai.coAuthored) {
+      const tools = Object.entries(S.ai.byTool).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${nf(v)}`).join(', ')
+      cards.push(`<div><h3>${esc(t.tAiCommits)}</h3><div class="v">${nf(S.ai.coAuthored)}</div><p>${esc(tools)}</p></div>`)
+    }
+    for (const [key, name] of [['claude', t.aiClaude], ['codex', t.aiCodex]]) {
+      const a = S.ai[key]
+      if (!a) continue
+      const bits = [fill(t.aiPrompts, { n: nf(a.prompts) }), fill(t.aiTokens, { n: compact(a.tokens.total) }), fill(t.aiDays, { n: nf(a.activeDays) })]
+      if (a.topModel) bits.push(fill(t.aiModel, { model: a.topModel }))
+      cards.push(`<div><h3>${esc(name)}</h3><div class="v">${esc(fill(t.aiSessions, { n: nf(a.sessions) }))}</div><p>${esc(bits.join(lang === 'zh' ? '，' : ', '))}</p></div>`)
+    }
+    return `<div class="ai-grid">${cards.join('')}</div>`
+  }
+
+  // ---------- slides ----------
+
+  function buildSlides() {
+    const T = S.totals
+    const list = []
+
+    list.push(() => `
+      ${print(titleText(), 'word')}
+      <p class="after">${esc(R.demo ? t.demoIntro : t.intro)}</p>`)
+
+    list.push(() => `
+      <p class="lead">${esc(S.mode === 'everyone' ? t.commitsLeadTeam : t.commitsLead)}</p>
+      <div>${print(nf(T.commits), '', T.commits)}<span class="unit">${esc(fill(t.commitsUnit, { n: T.commits }))}</span></div>
+      <p class="after">${esc(fill(T.repos > 1 ? t.commitsAcross : t.commitsAcrossOne, { repos: nf(T.repos), days: nf(T.activeDays), total: nf(T.daysElapsed || T.daysInYear) }))}</p>`)
+
+    const total = T.additions + T.deletions
+    list.push(() => {
+      const quip = T.deletions > T.additions ? t.linesCleaner : fill(t.linesGrower, { ratio: (T.additions / Math.max(1, T.deletions)).toFixed(1) })
+      const share = total ? (T.additions / total) * 100 : 50
+      return `
+      <p class="lead">${esc(t.linesLead)}</p>
+      <div>${print(nf(total), '', total)}<span class="unit">${esc(t.linesUnit)}</span></div>
+      <div class="chart"><svg viewBox="0 0 1000 26" preserveAspectRatio="none" style="height:26px" aria-hidden="true">
+        <rect x="0" y="0" width="${share * 10}" height="26" fill="${BLUE}"/><rect x="${share * 10}" y="0" width="${1000 - share * 10}" height="26" fill="${PINK}"/></svg>
+        <div class="split" style="justify-content:space-between;margin-top:.5rem"><span>+${nf(T.additions)} ${esc(t.linesAdded)}</span><span>−${nf(T.deletions)} ${esc(t.linesDeleted)}</span></div>
+      </div>
+      <p class="after">${esc(quip)} ${esc(fill(t.linesFiles, { files: nf(T.files) }))}</p>`
+    })
+
+    list.push(() => `
+      <p class="lead">${esc(t.calendarLead)}</p>
+      <div class="chart">${calendarSvg()}</div>
+      <p class="after">${esc(fill(t.calendarBusiest, { date: fmtDayLong(S.busiestDay.day), n: nf(S.busiestDay.commits) }))}</p>`)
+
+    list.push(() => `
+      <p class="lead">${esc(t.streakLead)}</p>
+      <div>${print(nf(S.streak.days), '', S.streak.days)}<span class="unit">${esc(fill(t.streakUnit, { n: S.streak.days }))}</span></div>
+      <p class="after">${esc(fill(t.streakRange, { start: fmtDay(S.streak.start), end: fmtDay(S.streak.end) }))}</p>
+      <p class="after">${esc(S.longestBreak.days ? fill(t.breakLine, { n: nf(S.longestBreak.days), start: fmtDay(S.longestBreak.start), end: fmtDay(S.longestBreak.end) }) : t.noBreak)}</p>`)
+
+    list.push(() => {
+      const ln = S.latestNight
+      return `
+      <div class="split" style="align-items:center">
+        <div>
+          <p class="lead">${esc(t.clockLead)}</p>
+          ${print(clock(S.peakHour), 'medium')}
+          <p class="after">${esc(t['chrono_' + S.chronotype])}</p>
+          ${ln ? `<p class="after">${esc(fill(t.latestNight, { time: clock(ln.hour, ln.minute), date: fmtDay(ln.day) }))}<br><span class="quote">${esc(ln.subject)}</span></p>` : ''}
+        </div>
+        <div class="chart" style="flex:0 1 300px;margin-top:0">${clockSvg()}</div>
+      </div>`
+    })
+
+    list.push(() => `
+      <p class="lead">${esc(t.weekLead)}</p>
+      ${print(t.weekdays[S.busiestWeekday], 'medium')}
+      <div class="chart" style="max-width:28rem">${barsSvg(S.byWeekday, t.weekdaysShort, { label: t.ovWeek })}</div>
+      <p class="after">${esc(fill(t.weekendLine, { share: pct(S.weekendShare) }))}</p>`)
+
+    if (S.languages.length) {
+      list.push(() => `
+        <p class="lead">${esc(t.langLead)}</p>
+        ${print(S.languages[0].name, 'medium')}
+        <p class="after">${esc(fill(t.langLine, { share: pct(S.languages[0].share), n: nf(T.languages) }))}</p>
+        <div class="chart" style="max-width:40rem">${langRows(6)}</div>`)
+    }
+
+    if (S.repos.length) {
+      const top = S.repos[0]
+      const file = S.topFiles[0]
+      list.push(() => `
+        <p class="lead">${esc(t.repoLead)}</p>
+        ${print(top.name, 'word')}
+        <p class="after">${esc(fill(t.repoLine, { n: nf(top.commits), share: pct(top.commits / T.commits) }))}</p>
+        ${file && file.commits > 1 ? `<p class="after">${esc(fill(t.fileLine, { file: file.path.split('/').pop(), n: nf(file.commits) }))}</p>` : ''}
+        ${S.repos.length > 1 ? `<div class="chart" style="max-width:40rem">${rows(S.repos.slice(0, 5).map((r) => ({ name: r.name, value: r.commits })))}</div>` : ''}`)
+    }
+
+    list.push(() => `
+      <p class="lead">${esc(t.msgLead)}</p>
+      <div class="chart" style="max-width:40rem;margin-top:0">${typeRows()}</div>
+      <p class="after">${esc(fill(t.msgAvg, { n: nf(S.messages.avgLength) }))}</p>
+      ${S.messages.shortest ? `<p class="after">${esc(t.msgShortest)} <span class="quote">${esc(S.messages.shortest.subject)}</span></p>` : ''}`)
+
+    if (hasAi()) {
+      list.push(() => {
+        const headline = S.ai.coAuthored
+          ? `<div>${print(nf(S.ai.coAuthored), '', S.ai.coAuthored)}<span class="unit">${esc(fill(t.aiUnit, { n: S.ai.coAuthored }))}</span></div><p class="after">${esc(fill(t.aiShare, { share: pct(S.ai.coAuthoredShare) }))} ${esc(Object.entries(S.ai.byTool).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${nf(v)}`).join(lang === 'zh' ? '，' : ', '))}</p>`
+          : `<p class="after">${esc(t.aiNone)}</p>`
+        return `
+        <p class="lead">${esc(t.aiLead)}</p>
+        ${headline}
+        ${S.ai.claude || S.ai.codex ? `<div class="chart">${aiCards(!S.ai.coAuthored)}</div>` : ''}`
+      })
+    }
+
+    list.push(() => {
+      const [name, desc] = persona(S.persona.primary)
+      const others = S.persona.badges.filter((b) => b !== S.persona.primary)
+      return `
+      <p class="lead">${esc(t.personaLead)}</p>
+      <div><span class="sticker">${esc(name)}</span></div>
+      <p class="after" style="margin-top:2rem">${esc(desc)}</p>
+      ${others.length ? `<p class="after">${esc(t.badgesLead)}</p><ul class="badges">${others.map((b) => `<li>${esc(persona(b)[0])}</li>`).join('')}</ul>` : ''}`
+    })
+
+    list.push(() => `
+      <div class="poster-wrap">
+        <canvas width="1080" height="1350" aria-label="${esc(t.posterLead)}" role="img"></canvas>
+        <div>
+          <p class="lead">${esc(t.posterLead)}</p>
+          <div class="actions">
+            <button type="button" class="nav-btn primary" data-action="download">${esc(t.download)}</button>
+            <button type="button" class="nav-btn" data-action="copy">${esc(t.copy)}</button>
+          </div>
+          <div class="actions">
+            <button type="button" class="link" data-action="replay">${esc(t.replay)}</button>
+          </div>
+        </div>
+      </div>`)
+
+    return list
+  }
+
+  // ---------- story control ----------
+
+  let slides = []
+  let current = 0
+
+  function renderStory() {
+    slides = buildSlides()
+    slidesEl.innerHTML = slides.map((fn, i) => `<article class="slide" aria-roledescription="slide" aria-label="${i + 1} / ${slides.length}"><div class="slide-inner">${fn()}</div></article>`).join('')
+    ticksEl.innerHTML = slides.map(() => '<li></li>').join('')
+    story.querySelector('[data-action="lang"]').textContent = t.switchLang
+    story.querySelector('.story-tools [data-action="skip"]').textContent = t.skip
+    story.querySelector('[data-action="prev"]').textContent = t.prev
+    story.querySelector('.hint').textContent = t.tapHint
+    show(Math.min(current, slides.length - 1), true)
+  }
+
+  function show(i, instant) {
+    current = Math.max(0, Math.min(slides.length - 1, i))
+    const all = slidesEl.children
+    for (let k = 0; k < all.length; k++) all[k].classList.toggle('active', k === current)
+    ;[...ticksEl.children].forEach((li, k) => {
+      li.className = k < current ? 'done' : k === current ? 'now' : ''
+    })
+    story.querySelector('[data-action="prev"]').disabled = current === 0
+    const next = story.querySelector('[data-action="next"]')
+    next.textContent = current === slides.length - 1 ? t.seeAll : t.next
+    const slide = all[current]
+    slide.scrollTop = 0
+    if (!instant) countUp(slide)
+    const canvas = slide.querySelector('canvas')
+    if (canvas) drawPoster(canvas)
+  }
+
+  function countUp(slide) {
+    if (reduced) return
+    slide.querySelectorAll('[data-count]').forEach((node) => {
+      const target = Number(node.dataset.count)
+      if (!target) return
+      const t0 = performance.now()
+      const dur = 900
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur)
+        const v = Math.round(target * (1 - Math.pow(1 - p, 3)))
+        const s = nf(v)
+        node.textContent = s
+        node.dataset.text = s
+        if (p < 1) requestAnimationFrame(step)
+      }
+      requestAnimationFrame(step)
+    })
+  }
+
+  function openStory(at = 0) {
+    overview.hidden = true
+    story.hidden = false
+    document.body.style.overflow = 'hidden'
+    current = at
+    renderStory()
+    show(at)
+    story.querySelector('[data-action="next"]').focus({ preventScroll: true })
+    if (location.hash === '#overview') history.replaceState(null, '', location.pathname + location.search)
+  }
+
+  function openOverview() {
+    story.hidden = true
+    document.body.style.overflow = ''
+    renderOverview()
+    overview.hidden = false
+    window.scrollTo(0, 0)
+    history.replaceState(null, '', '#overview')
+    overview.querySelector('h1').focus({ preventScroll: true })
+  }
+
+  function switchLang() {
+    lang = lang === 'zh' ? 'en' : 'zh'
+    t = R.strings[lang]
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
+    document.title = titleText()
+    if (!story.hidden) renderStory()
+    if (!overview.hidden) renderOverview()
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]')
+    if (btn) {
+      const a = btn.dataset.action
+      if (a === 'next') current === slides.length - 1 ? openOverview() : show(current + 1)
+      else if (a === 'prev') show(current - 1)
+      else if (a === 'skip') openOverview()
+      else if (a === 'replay') openStory(0)
+      else if (a === 'lang') switchLang()
+      else if (a === 'download') download()
+      else if (a === 'copy') copy(btn)
+      return
+    }
+    // Tap anywhere on a slide: left third goes back, the rest goes forward.
+    if (!story.hidden && e.target.closest('.slides') && !e.target.closest('a, button, canvas, .rows, svg') && !window.getSelection().toString()) {
+      const x = e.clientX / window.innerWidth
+      if (x < 0.33) show(current - 1)
+      else if (current < slides.length - 1) show(current + 1)
+    }
+  })
+
+  document.addEventListener('keydown', (e) => {
+    if (story.hidden || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault()
+      current === slides.length - 1 ? openOverview() : show(current + 1)
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault()
+      show(current - 1)
+    } else if (e.key === 'Escape') {
+      openOverview()
+    } else if (e.key === 'Home') {
+      show(0)
+    } else if (e.key === 'End') {
+      show(slides.length - 1)
+    }
+  })
+
+  // ---------- overview ----------
+
+  function renderOverview() {
+    const T = S.totals
+    const stat = (v, k) => `<div class="stat"><span class="v">${esc(v)}</span><span class="k">${esc(k)}</span></div>`
+    const moment = (k, c, extra = '') =>
+      c ? `<li><span class="k">${esc(k)}</span><span class="s">${esc(c.subject)}</span> <span class="m">${esc(fmtDay(c.day))} ${esc(clock(c.hour, c.minute))}, ${esc(c.repo)}${extra}</span></li>` : ''
+    const [pname, pdesc] = persona(S.persona.primary)
+
+    overview.innerHTML = `
+      <header class="ov-head">
+        <div>
+          <p class="lead" style="margin:0 0 .5rem">${esc(titleText())}</p>
+          <h1 tabindex="-1">${print(t.overviewTitle, 'ov-title')}</h1>
+        </div>
+        <div class="tools">
+          <button type="button" class="link" data-action="lang">${esc(t.switchLang)}</button>
+          <button type="button" class="nav-btn primary" data-action="replay">${esc(t.replay)}</button>
+        </div>
+      </header>
+
+      <div class="strip">
+        ${stat(nf(T.commits), t.ovCommits)}
+        ${stat(nf(T.additions + T.deletions), t.ovLines)}
+        ${stat(nf(T.activeDays), t.ovActive)}
+        ${stat(`${nf(S.streak.days)} ${fill(t.daysUnit, { n: S.streak.days })}`, t.ovStreak)}
+        ${stat(nf(T.repos), t.ovRepos)}
+        ${stat(nf(T.files), t.ovFiles)}
+      </div>
+
+      <div class="grid">
+        <section class="block wide"><h2>${esc(t.calendarLead)}</h2>${calendarSvg()}
+          <p class="after">${esc(fill(t.calendarBusiest, { date: fmtDayLong(S.busiestDay.day), n: nf(S.busiestDay.commits) }))}</p></section>
+
+        <section class="block third"><h2>${esc(t.ovHours)}</h2>${clockSvg()}<p>${esc(t['chrono_' + S.chronotype])}</p></section>
+        <section class="block third"><h2>${esc(t.ovWeek)}</h2>${barsSvg(S.byWeekday, t.weekdaysShort, { label: t.ovWeek })}
+          <p>${esc(fill(t.weekendLine, { share: pct(S.weekendShare) }))}</p></section>
+        <section class="block third"><h2>${esc(t.tPersona)}</h2><span class="sticker" style="font-size:2.6rem">${esc(pname)}</span><p style="margin-top:1.25rem">${esc(pdesc)}</p>
+          ${S.persona.badges.length > 1 ? `<ul class="badges">${S.persona.badges.filter((b) => b !== S.persona.primary).map((b) => `<li>${esc(persona(b)[0])}</li>`).join('')}</ul>` : ''}</section>
+
+        <section class="block wide"><h2>${esc(t.ovMonths)}</h2>${barsSvg(S.byMonth, t.months, { label: t.ovMonths, height: 150, bw: 88 })}</section>
+
+        ${S.languages.length ? `<section class="block"><h2>${esc(t.ovLangs)}</h2>${langRows(8)}</section>` : ''}
+        ${S.repos.length ? `<section class="block"><h2>${esc(t.ovRepoList)}</h2>${rows(S.repos.map((r) => ({ name: r.name, value: r.commits })))}</section>` : ''}
+
+        <section class="block"><h2>${esc(t.ovMessages)}</h2>${typeRows()}
+          <p class="after">${esc(fill(t.msgAvg, { n: nf(S.messages.avgLength) }))}</p>
+          ${S.messages.topWords.length ? `<p class="after">${esc(t.msgWords)}</p><ul class="words">${S.messages.topWords
+            .map(([w, n], i) => `<li style="font-size:${(1.9 - i * 0.07).toFixed(2)}rem" title="${n}">${esc(w)}</li>`)
+            .join('')}</ul>` : ''}
+        </section>
+        ${S.topFiles.length ? `<section class="block"><h2>${esc(t.ovFilesList)}</h2>${rows(S.topFiles.map((f) => ({ name: shortPath(f.path), value: f.commits })))}</section>` : ''}
+
+        <section class="block wide"><h2>${esc(t.ovMoments)}</h2><ul class="moments">
+          ${moment(t.ovFirst, S.firstCommit)}
+          ${moment(t.ovLatest, S.latestNight)}
+          ${moment(t.ovBiggest, S.biggestCommit, S.biggestCommit ? `, ${nf(S.biggestCommit.lines)} ${t.linesShort}` : '')}
+          ${moment(t.ovLast, S.lastCommit)}
+        </ul></section>
+
+        ${hasAi() ? `<section class="block wide"><h2>${esc(t.aiLead)}</h2>${aiCards()}</section>` : ''}
+      </div>
+      <p class="foot">${R.demo ? `${esc(t.demoFoot)} <code>npx code-rewind</code><br>` : ''}${esc(fill(t.footer, { version: R.version }))}</p>`
+  }
+
+  // ---------- poster ----------
+
+  const DISPLAY = '"Avenir Next Condensed", "Bahnschrift Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", "PingFang SC", "Microsoft YaHei", sans-serif'
+  const TEXT = '"Avenir Next", "Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif'
+  let grain = null
+
+  function grainLayer(w, h) {
+    if (grain) return grain
+    const c = document.createElement('canvas')
+    c.width = w
+    c.height = h
+    const g = c.getContext('2d')
+    const img = g.createImageData(w, h)
+    let seed = 7
+    for (let i = 0; i < img.data.length; i += 4) {
+      seed = (seed * 16807) % 2147483647
+      const v = seed / 2147483647
+      img.data[i] = 30
+      img.data[i + 1] = 40
+      img.data[i + 2] = 110
+      img.data[i + 3] = v > 0.5 ? (v - 0.5) * 40 : 0
+    }
+    g.putImageData(img, 0, 0)
+    grain = c
+    return c
+  }
+
+  /** Draw text twice, pink then blue, out of register. */
+  function overprint(ctx, text, x, y, offset) {
+    ctx.save()
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.fillStyle = PINK
+    ctx.fillText(text, x + offset, y + offset * 0.7)
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.fillStyle = BLUE
+    ctx.fillText(text, x, y)
+    ctx.restore()
+  }
+
+  function fitFont(ctx, text, weight, family, maxSize, maxWidth) {
+    let size = maxSize
+    ctx.font = `${weight} ${size}px ${family}`
+    while (size > 20 && ctx.measureText(text).width > maxWidth) {
+      size -= 4
+      ctx.font = `${weight} ${size}px ${family}`
+    }
+    return size
+  }
+
+  function drawPoster(canvas) {
+    const ctx = canvas.getContext('2d')
+    const W = canvas.width
+    const H = canvas.height
+    const M = 84
+    const T = S.totals
+    ctx.clearRect(0, 0, W, H)
+    ctx.fillStyle = '#eceff3'
+    ctx.fillRect(0, 0, W, H)
+    ctx.textBaseline = 'alphabetic'
+
+    // Header
+    ctx.fillStyle = '#5b6492'
+    ctx.font = `600 28px ${TEXT}`
+    ctx.fillText('code-rewind', M, M + 10)
+    ctx.textAlign = 'right'
+    ctx.fillText(String(S.year), W - M, M + 10)
+    ctx.textAlign = 'left'
+
+    // Title
+    ctx.fillStyle = '#1b2a8f'
+    fitFont(ctx, titleText(), 700, DISPLAY, 64, W - 2 * M)
+    ctx.fillText(titleText(), M, M + 104)
+
+    // Giant commit count
+    const big = nf(T.commits)
+    const size = fitFont(ctx, big, 800, DISPLAY, 360, W - 2 * M - 20)
+    const baseline = M + 120 + size * 0.86
+    overprint(ctx, big, M - 6, baseline, size * 0.045)
+    ctx.fillStyle = PINK
+    ctx.font = `700 52px ${DISPLAY}`
+    ctx.fillText(lang === 'zh' ? '次提交' : fill(t.commitsUnit, { n: T.commits }), M, baseline + 66)
+
+    // Halftone calendar
+    const top = baseline + 120
+    const start = Date.UTC(S.year, 0, 1)
+    const first = new Date(start).getUTCDay()
+    const weeks = Math.ceil((T.daysInYear + first) / 7)
+    const cell = (W - 2 * M) / weeks
+    const max = Math.max(1, ...Object.values(S.daily))
+    for (let i = 0; i < T.daysInYear; i++) {
+      const day = new Date(start + i * 86400000).toISOString().slice(0, 10)
+      const n = S.daily[day] || 0
+      const cx = M + Math.floor((i + first) / 7) * cell + cell / 2
+      const cy = top + ((i + first) % 7) * cell + cell / 2
+      ctx.beginPath()
+      ctx.fillStyle = !n ? FAINT : n === max ? PINK : BLUE
+      ctx.arc(cx, cy, n ? cell * (0.16 + 0.3 * Math.sqrt(n / max)) : cell * 0.1, 0, Math.PI * 2)
+      ctx.fill()
+    }
+
+    // Two rows of four numbers
+    const statsTop = top + 7 * cell + 92
+    const cells = [
+      [nf(T.additions + T.deletions), t.ovLines],
+      [nf(T.activeDays), t.ovActive],
+      [`${nf(S.streak.days)}${lang === 'zh' ? '天' : 'd'}`, t.ovStreak],
+      [S.languages[0] ? S.languages[0].name : '—', t.tTopLang],
+      [clock(S.peakHour), t.tPeak],
+      [S.repos[0] ? S.repos[0].name : '—', t.repoLead],
+      [fmtDay(S.busiestDay.day) || '—', t.tBusiest],
+      S.ai.coAuthored ? [nf(S.ai.coAuthored), t.tAiCommits] : [nf(T.files), t.ovFiles],
+    ]
+    const colW = (W - 2 * M) / 4
+    cells.forEach(([v, k], i) => {
+      const x = M + (i % 4) * colW
+      const y = statsTop + Math.floor(i / 4) * 124
+      ctx.fillStyle = BLUE
+      fitFont(ctx, v, 800, DISPLAY, 60, colW - 22)
+      ctx.fillText(v, x, y)
+      ctx.fillStyle = '#5b6492'
+      fitFont(ctx, k, 500, TEXT, 23, colW - 22)
+      ctx.fillText(k, x, y + 36)
+    })
+
+    // Persona sticker
+    const [pname] = persona(S.persona.primary)
+    ctx.save()
+    const py = H - M - 150
+    ctx.translate(M + 10, py)
+    ctx.rotate((-2.5 * Math.PI) / 180)
+    const psize = fitFont(ctx, pname, 800, DISPLAY, 76, W - 2 * M - 80)
+    const pw = ctx.measureText(pname).width + psize * 0.6
+    const ph = psize * 1.28
+    ctx.fillStyle = BLUE
+    ctx.fillRect(7, 7, pw, ph)
+    ctx.fillStyle = PINK
+    ctx.fillRect(0, 0, pw, ph)
+    ctx.fillStyle = '#eceff3'
+    ctx.fillText(pname, psize * 0.3, ph * 0.76)
+    ctx.restore()
+
+    ctx.fillStyle = '#1b2a8f'
+    ctx.font = `500 26px ${TEXT}`
+    ctx.fillText(persona(S.persona.primary)[1], M, H - M - 10)
+    ctx.fillStyle = '#5b6492'
+    ctx.textAlign = 'right'
+    ctx.font = `600 24px ${TEXT}`
+    ctx.fillText('npx code-rewind', W - M, H - M + 34)
+    ctx.textAlign = 'left'
+
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.drawImage(grainLayer(W, H), 0, 0)
+    ctx.globalCompositeOperation = 'source-over'
+  }
+
+  function download() {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1080
+    canvas.height = 1350
+    drawPoster(canvas)
+    canvas.toBlob((blob) => {
+      if (!blob) return
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = `code-rewind-${S.year}.png`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+    }, 'image/png')
+  }
+
+  async function copy(btn) {
+    const text = fill(t.shareText, {
+      year: S.year,
+      commits: nf(S.totals.commits),
+      lines: nf(S.totals.additions + S.totals.deletions),
+      streak: nf(S.streak.days),
+      persona: persona(S.persona.primary)[0],
+    })
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      ta.remove()
+    }
+    btn.textContent = t.copied
+    setTimeout(() => (btn.textContent = t.copy), 1600)
+  }
+
+  // ---------- start ----------
+
+  // #overview, #poster and #slide-N open the report at that point (handy for sharing and screenshots).
+  document.title = titleText()
+  const hash = location.hash
+  if (hash === '#overview') openOverview()
+  else if (hash === '#poster') openStory(buildSlides().length - 1)
+  else if (/^#slide-\d+$/.test(hash)) openStory(Number(hash.slice(7)) - 1)
+  else openStory(0)
+})()
+
+</script>
+</body>
+</html>

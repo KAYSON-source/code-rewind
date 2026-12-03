@@ -15,6 +15,8 @@ export const STRINGS = {
     close: 'Close',
     tapHint: 'Tap or press → to continue',
     intro: 'Every commit you made this year, played back. Counted on your machine; nothing leaves it.',
+    demoIntro: 'Ada is made up, and so is her year. Run npx code-rewind in a terminal to see yours.',
+    demoFoot: 'This page shows made-up data. For your own year, run',
     switchLang: '中文',
 
     commitsLead: 'This year you made',
@@ -169,6 +171,8 @@ export const STRINGS = {
     close: '关闭',
     tapHint: '点击或按 → 继续',
     intro: '把你今年的每一次提交重新播放一遍。全部在你的电脑上统计，不上传任何数据。',
+    demoIntro: 'Ada 和她的这一年都是虚构的。在终端运行 npx code-rewind，看看你自己的。',
+    demoFoot: '本页是虚构数据。想看你自己的一年，请运行',
     switchLang: 'English',
 
     commitsLead: '今年你一共提交了',
