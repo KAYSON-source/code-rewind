@@ -9,6 +9,8 @@ plus a poster you can share. It runs on your machine and uploads nothing.
 
 **[Try the live demo](https://kayson-source.github.io/code-rewind/)** · [中文说明](README.zh-CN.md)
 
+<img src="docs/promo-en.gif" alt="code-rewind in 30 seconds: one command, your commit count, a dot calendar of the year, your latest night, your AI pair programmers, your persona and a poster" width="300">
+&nbsp;&nbsp;
 <img src="docs/poster-en.jpg" alt="A code-rewind poster: 1,369 commits, a dot calendar of the year, and the persona 'The AI Pilot'" width="420">
 
 </div>

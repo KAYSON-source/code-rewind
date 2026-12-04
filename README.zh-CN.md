@@ -9,6 +9,8 @@
 
 **[在线体验 demo](https://kayson-source.github.io/code-rewind/)** · [English](README.md)
 
+<img src="docs/promo-zh.gif" alt="30 秒看懂 code-rewind：一条命令，提交次数、全年日历、最晚的一次提交、AI 搭档、编程人格和海报" width="300">
+&nbsp;&nbsp;
 <img src="docs/poster-zh.jpg" alt="code-rewind 海报示例" width="420">
 
 </div>

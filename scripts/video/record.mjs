@@ -1,10 +1,11 @@
 // Record the promo video with headless Chrome (needs Node 22 for its built-in WebSocket).
 //   node scripts/video/record.mjs --lang zh --out promo-zh.mp4
 //   node scripts/video/record.mjs --lang en --frames 1.5,6,10   (still frames, for checking)
+//   node scripts/video/record.mjs --lang en --gif docs/promo.gif   (small GIF for the README; macOS, uses gif.swift)
 // Dev-only: not part of the published package.
 
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -16,7 +17,7 @@ import { STRINGS, fill } from '../../src/i18n.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..', '..')
-const { values: o } = parseArgs({ options: { lang: { type: 'string', default: 'zh' }, out: { type: 'string' }, frames: { type: 'string' } } })
+const { values: o } = parseArgs({ options: { lang: { type: 'string', default: 'zh' }, out: { type: 'string' }, frames: { type: 'string' }, gif: { type: 'string' }, fps: { type: 'string', default: '10' }, width: { type: 'string', default: '360' } } })
 const lang = /** @type {'en' | 'zh'} */ (o.lang === 'en' ? 'en' : 'zh')
 const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
@@ -136,7 +137,20 @@ try {
   }
   await new Promise((r) => setTimeout(r, 800))
 
-  if (o.frames) {
+  if (o.gif) {
+    const dir = join(work, 'gif')
+    mkdirSync(dir)
+    const fps = Number(o.fps)
+    const duration = await evaluate('window.DURATION')
+    const count = Math.round(duration * fps)
+    for (let i = 0; i < count; i++) {
+      const url = await evaluate(`window.renderSmall(${i / fps}, ${Number(o.width)})`)
+      writeFileSync(join(dir, `f${String(i).padStart(4, '0')}.png`), Buffer.from(url.split(',')[1], 'base64'))
+    }
+    const file = resolve(o.gif)
+    execFileSync('swift', [join(here, 'gif.swift'), dir, file, String(1 / fps)], { stdio: ['ignore', 'inherit', 'ignore'] })
+    console.log('wrote', file, count, 'frames')
+  } else if (o.frames) {
     for (const s of o.frames.split(',')) {
       const url = await evaluate(`window.renderAt(${Number(s)})`)
       const file = resolve(`frame-${lang}-${s}.jpg`)

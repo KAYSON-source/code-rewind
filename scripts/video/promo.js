@@ -578,10 +578,14 @@
     scene.draw(Math.min(t - scene.start, scene.d))
     ctx.restore()
     wipe(t)
-    ctx.globalCompositeOperation = 'multiply'
-    ctx.drawImage(grain, 0, 0)
-    ctx.globalCompositeOperation = 'source-over'
+    if (grainOn) {
+      ctx.globalCompositeOperation = 'multiply'
+      ctx.drawImage(grain, 0, 0)
+      ctx.globalCompositeOperation = 'source-over'
+    }
   }
+  // Grain is noise, and noise makes GIFs huge: the GIF export turns it off.
+  let grainOn = true
 
   // ---------- entry points ----------
 
@@ -591,6 +595,21 @@
     await posterReady
     render(t)
     return canvas.toDataURL('image/jpeg', 0.85)
+  }
+
+  /** A small, grain-free PNG frame, for the README GIF. */
+  window.renderSmall = async (t, width) => {
+    await posterReady
+    grainOn = false
+    render(t)
+    grainOn = true
+    const small = document.createElement('canvas')
+    small.width = width
+    small.height = Math.round((width * H) / W)
+    const g = small.getContext('2d')
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(canvas, 0, 0, small.width, small.height)
+    return small.toDataURL('image/png')
   }
 
   window.record = async () => {
