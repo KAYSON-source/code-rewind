@@ -1,13 +1,31 @@
-/* code-rewind promo video: a 28-second vertical (1080x1920) animation drawn on
-   a canvas in the report's two-ink riso style. render(t) is a pure function of
-   time, so any frame can be drawn on its own; record() plays it in real time
-   into a MediaRecorder. Data comes from window.PROMO. */
+/* code-rewind video: a vertical (1080x1920) animation drawn on a canvas in the
+   report's two-ink riso style. render(t) is a pure function of time, so any frame
+   can be drawn on its own; record() plays it in real time into a MediaRecorder.
+
+   Two cuts: the promo (scripts/video/record.mjs, data in window.PROMO) and the
+   personal one the report records in the reader's browser (P.personal). */
 ;(() => {
   'use strict'
 
-  const P = window.PROMO
+function createVideo(canvas, P) {
   const S = P.stats
-  const T = P.strings
+  const fillText = (tpl, vars) =>
+    tpl
+      .replace(/\{(\w+)\|([^|}]*)\|([^}]*)\}/g, (m, k, one, other) => (k in vars ? (Number(String(vars[k]).replace(/[^\d.]/g, '')) === 1 ? one : other) : m))
+      .replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+  const T0 = P.strings
+  const T = {
+    ...T0,
+    commitsUnitText: fillText(T0.posterUnit, { n: S.totals.commits }),
+    commitsAcrossText: fillText(S.totals.repos > 1 ? T0.commitsAcross : T0.commitsAcrossOne, { repos: S.totals.repos, days: S.totals.activeDays, total: S.totals.daysElapsed || S.totals.daysInYear }),
+    calendarBusiestText: S.busiestDay.day
+      ? fillText(T0.calendarBusiest, {
+          date: new Intl.DateTimeFormat(T0.locale, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(S.busiestDay.day + 'T00:00:00Z')),
+          n: S.busiestDay.commits,
+        })
+      : '',
+    aiUnitText: fillText(T0.aiUnit, { n: S.ai.coAuthored }),
+  }
   const W = 1080
   const H = 1920
   const M = 96
@@ -23,7 +41,6 @@
   const TEXT = '"Avenir Next", "Segoe UI", "PingFang SC", "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'
   const MONO = '"SF Mono", Menlo, Consolas, monospace'
 
-  const canvas = document.getElementById('c')
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')
@@ -148,26 +165,43 @@
     return c
   })()
 
-  const poster = new Image()
-  const posterReady = new Promise((res) => {
-    poster.onload = res
-    poster.onerror = res
-  })
-  poster.src = P.poster
+  // The poster: an image URL (promo) or a canvas the report has drawn it on.
+  let poster = P.poster
+  let posterReady = Promise.resolve()
+  if (typeof P.poster === 'string') {
+    poster = new Image()
+    posterReady = new Promise((res) => {
+      poster.onload = res
+      poster.onerror = res
+    })
+    poster.src = P.poster
+  }
+  const posterOk = () => poster && (poster.naturalWidth || poster.width)
 
   // ---------- scenes ----------
 
-  const SCENES = [
-    { d: 2.8, draw: hook },
-    { d: 3.8, draw: terminal },
-    { d: 3.0, draw: commits },
-    { d: 3.4, draw: calendar },
-    { d: 3.2, draw: night },
-    { d: 3.2, draw: ai },
-    { d: 2.8, draw: persona },
-    { d: 3.0, draw: posterScene },
-    { d: 3.6, draw: endCard },
-  ]
+  const SCENES = P.personal
+    ? [
+        { d: 2.8, draw: intro },
+        { d: 3.0, draw: commits },
+        { d: 3.4, draw: calendar },
+        S.latestNight && { d: 3.2, draw: night },
+        S.ai.coAuthored > 0 && { d: 3.2, draw: ai },
+        { d: 2.8, draw: persona },
+        { d: 3.0, draw: posterScene },
+        { d: 3.4, draw: personalEnd },
+      ].filter(Boolean)
+    : [
+        { d: 2.8, draw: hook },
+        { d: 3.8, draw: terminal },
+        { d: 3.0, draw: commits },
+        { d: 3.4, draw: calendar },
+        { d: 3.2, draw: night },
+        { d: 3.2, draw: ai },
+        { d: 2.8, draw: persona },
+        { d: 3.0, draw: posterScene },
+        { d: 3.6, draw: endCard },
+      ]
   let acc = 0
   for (const s of SCENES) {
     s.start = acc
@@ -178,6 +212,11 @@
   function hook(t) {
     overprint(T.hook1, M, 900, t, 0.15, { size: 170 })
     paragraphIn(T.hook2, M, 1060, t, 1.0, { size: 72, weight: 600 })
+  }
+
+  function intro(t) {
+    overprint(String(S.year), M - 10, 880, t, 0.15, { size: 400 })
+    paragraphIn(P.title, M, 1040, t, 0.9, { size: 84, weight: 700 })
   }
 
   function terminal(t) {
@@ -331,7 +370,7 @@
   }
 
   function night(t) {
-    lead(T.latestLead, t, 430)
+    lead(T.latestNightLead, t, 430)
     const ln = S.latestNight
     overprint(clock(ln.hour, ln.minute), M - 6, 740, t, 0.15, { size: 300 })
     textIn(fmtDay(ln.day), M, 830, t, 0.5, { size: 46, color: MUTED })
@@ -386,10 +425,11 @@
     const n = Math.round(S.ai.coAuthored * easeOut(prog(t, 0.2, 1.4)))
     overprint(nf(n), M - 8, 820, t, 0.2, { size: 360 })
     paragraphIn(T.aiUnitText, M, 930, t, 0.6, { size: 60, weight: 700, color: PINK })
-    const cards = [
-      ['Claude Code', S.ai.claude],
-      ['Codex', S.ai.codex],
-    ].filter(([, v]) => v)
+    const cards = [['Claude Code', 'claude'], ['Codex', 'codex'], ['Gemini CLI', 'gemini'], ['Qwen Code', 'qwen'], ['OpenCode', 'opencode'], ['Aider', 'aider']]
+      .map(([name, key]) => [name, S.ai[key]])
+      .filter(([, v]) => v)
+      .sort((a, b) => b[1].sessions - a[1].sessions)
+      .slice(0, 2)
     cards.forEach(([name, v], i) => {
       const a = 1.2 + i * 0.25
       const p = easeOut(prog(t, a, a + 0.4))
@@ -475,20 +515,35 @@
     ctx.rotate(((4 - 5.5 * p) * Math.PI) / 180)
     ctx.fillStyle = BLUE
     ctx.fillRect(-pw / 2 + 18, -ph / 2 + 18, pw, ph)
-    if (poster.complete && poster.naturalWidth) ctx.drawImage(poster, -pw / 2, -ph / 2, pw, ph)
+    if (posterOk()) ctx.drawImage(poster, -pw / 2, -ph / 2, pw, ph)
     ctx.strokeStyle = FAINT
     ctx.lineWidth = 2
     ctx.strokeRect(-pw / 2, -ph / 2, pw, ph)
     ctx.restore()
-    textIn(T.posterSub, W / 2, 1660, t, 1.1, { size: 54, weight: 600, align: 'center' })
+    if (T.posterSub) textIn(T.posterSub, W / 2, 1660, t, 1.1, { size: 54, weight: 600, align: 'center' })
+  }
+
+  function personalEnd(t) {
+    overprint(fillText(T.videoEndLead, { year: S.year }), M, 900, t, 0.05, { size: 130 })
+    paragraphIn(T.videoEndSub, M, 1040, t, 0.6, { size: 54, weight: 600 })
+    commandPill(t, 1270, 0.9)
+    textIn('github.com/KAYSON-source/code-rewind', W / 2, 1490, t, 1.3, { size: 40, weight: 600, color: MUTED, align: 'center' })
   }
 
   function endCard(t) {
     overprint(T.endLead, M, 700, t, 0.05, { size: 130 })
-    const p = easeBack(prog(t, 0.35, 0.8))
+    commandPill(t, 900, 0.35)
+    const below = paragraphIn(T.endPrivacy, W / 2, 1130, t, 0.9, { size: 52, weight: 600, align: 'center' })
+    paragraphIn(T.endFree, W / 2, below + 80, t, 1.1, { size: 42, color: MUTED, align: 'center' })
+    textIn('github.com/KAYSON-source/code-rewind', W / 2, 1500, t, 1.4, { size: 44, weight: 600, color: BLUE, align: 'center' })
+    textIn(T.star, W / 2, 1580, t, 1.6, { size: 44, weight: 700, color: PINK, align: 'center' })
+  }
+
+  function commandPill(t, y, a) {
+    const p = easeBack(prog(t, a, a + 0.45))
     if (p > 0) {
       ctx.save()
-      ctx.translate(W / 2, 900)
+      ctx.translate(W / 2, y)
       ctx.scale(0.85 + 0.15 * p, 0.85 + 0.15 * p)
       ctx.globalAlpha = clamp(p)
       font(700, 74, MONO)
@@ -505,10 +560,6 @@
       ctx.fillText(label, 0, 26)
       ctx.restore()
     }
-    const below = paragraphIn(T.endPrivacy, W / 2, 1130, t, 0.9, { size: 52, weight: 600, align: 'center' })
-    paragraphIn(T.endFree, W / 2, below + 80, t, 1.1, { size: 42, color: MUTED, align: 'center' })
-    textIn('github.com/KAYSON-source/code-rewind', W / 2, 1500, t, 1.4, { size: 44, weight: 600, color: BLUE, align: 'center' })
-    textIn(T.star, W / 2, 1580, t, 1.6, { size: 44, weight: 700, color: PINK, align: 'center' })
   }
 
   function roundRect(x, y, w, h, r) {
@@ -589,16 +640,14 @@
 
   // ---------- entry points ----------
 
-  window.DURATION = DURATION
-
-  window.renderAt = async (t) => {
+  const renderAt = async (t) => {
     await posterReady
     render(t)
     return canvas.toDataURL('image/jpeg', 0.85)
   }
 
   /** A small, grain-free PNG frame, for the README GIF. */
-  window.renderSmall = async (t, width) => {
+  const renderSmall = async (t, width) => {
     await posterReady
     grainOn = false
     render(t)
@@ -612,13 +661,20 @@
     return small.toDataURL('image/png')
   }
 
-  window.record = async () => {
+  /** The best format this browser records: MP4 where it can, WebM otherwise. */
+  const mimeType = () =>
+    typeof MediaRecorder === 'undefined' || !canvas.captureStream
+      ? null
+      : ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m)) ?? null
+
+  /** Play the whole video in real time into a MediaRecorder; resolves with a Blob. */
+  const record = async ({ onProgress } = {}) => {
     await posterReady
     await document.fonts.ready
-    const types = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
-    const mimeType = types.find((m) => MediaRecorder.isTypeSupported(m))
+    const type = mimeType()
+    if (!type) throw new Error('MediaRecorder is not available')
     const stream = canvas.captureStream(30)
-    const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 14_000_000 })
+    const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: P.personal ? 8_000_000 : 14_000_000 })
     const chunks = []
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data)
     const done = new Promise((res) => (rec.onstop = res))
@@ -629,6 +685,7 @@
       const frame = () => {
         const t = (performance.now() - t0) / 1000
         render(Math.min(t, DURATION))
+        onProgress?.(Math.min(1, t / DURATION))
         if (t < DURATION + 0.3) requestAnimationFrame(frame)
         else res()
       }
@@ -636,12 +693,28 @@
     })
     rec.stop()
     await done
-    const blob = new Blob(chunks, { type: mimeType })
-    const buf = new Uint8Array(await blob.arrayBuffer())
-    let bin = ''
-    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000))
-    return { mimeType, data: btoa(bin) }
+    stream.getTracks().forEach((tr) => tr.stop())
+    return new Blob(chunks, { type: type.split(';')[0] })
   }
 
   render(0)
+  return { DURATION, render, renderAt, renderSmall, record, mimeType }
+}
+
+window.RewindVideo = createVideo
+
+// The promo page made by scripts/video/record.mjs.
+if (window.PROMO) {
+  const v = createVideo(document.getElementById('c'), window.PROMO)
+  window.DURATION = v.DURATION
+  window.renderAt = v.renderAt
+  window.renderSmall = v.renderSmall
+  window.record = async () => {
+    const blob = await v.record()
+    const buf = new Uint8Array(await blob.arrayBuffer())
+    let bin = ''
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000))
+    return { mimeType: v.mimeType(), data: btoa(bin) }
+  }
+}
 })()

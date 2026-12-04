@@ -37,10 +37,16 @@ Want to see it before pointing it at your own code? Open the
   and longest break, your peak hour and latest night, favourite weekday, main
   language, main project, how you write commit messages, and a coding persona.
 - **A poster** (1080 × 1350) to download and share, in English, Chinese or Korean.
+- **Your own video**: a 25-second vertical video of your year, recorded right in
+  the report (press *Make my video* on the last slide), ready for Reels, Shorts,
+  Stories or TikTok.
+- **A card for your GitHub profile**, kept up to date by a GitHub Action
+  ([below](#a-card-for-your-github-profile)).
 - **An overview page** with every number on one screen.
 - **Your AI pair programmers**: commits co-authored by Claude, Copilot, Cursor,
-  Codex, Gemini, Aider and others, plus your Claude Code and Codex sessions
-  and tokens for the year, read from their local logs.
+  Codex, Gemini, Aider and others, plus your sessions and tokens for the year in
+  Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode and Aider, read from
+  their local logs.
 - **A terminal summary**, for when a browser is too much:
 
 <img src="docs/terminal.png" alt="Terminal summary with a dot calendar of the year" width="640">
@@ -53,6 +59,8 @@ npx code-rewind ~/code ~/work      # several folders at once
 npx code-rewind --year 2025        # another year
 npx code-rewind --author me@work.com --author me@home.com
 npx code-rewind --everyone         # a whole team's year in one repository
+npx code-rewind --github octocat   # anyone's public year on GitHub, no clone needed
+npx code-rewind --card card.svg    # also write an SVG card for a README
 npx code-rewind --lang zh          # 中文
 npx code-rewind --lang ko          # 한국어
 ```
@@ -62,13 +70,15 @@ npx code-rewind --lang ko          # 한국어
 | `-y, --year <year>` | Year to look back on. Default: this year (last year during January). |
 | `-a, --author <text>` | Count commits whose author name or email contains this. Repeat for several identities. Default: your `git config user.email` and `user.name`. |
 | `--everyone` | Count every author, for a team or project report. |
+| `--github <user>` | Look back on a GitHub user's public commits instead of local folders. Set `GITHUB_TOKEN` for higher rate limits. |
+| `--card <file>` | Also write a small SVG card of the year. |
 | `--name <name>` | The name shown on the report. |
 | `-d, --depth <n>` | How deep to look for repositories inside folders. Default: 3. |
 | `-o, --out <file>` | Where to write the HTML report. Default: your temp folder. |
 | `--no-open` | Don't open the browser. |
 | `--no-html` | Only print the terminal summary. |
 | `--json` | Print every number as JSON, for your own charts. |
-| `--no-ai` | Don't read Claude Code or Codex session logs. |
+| `--no-ai` | Don't read AI tools' local session logs. |
 | `--lang <en\|zh\|ko>` | Language. Default: your system's. The report can switch in place. |
 | `--demo` | Show a made-up year. |
 
@@ -80,12 +90,51 @@ You can also run it straight from GitHub:
 npx github:KAYSON-source/code-rewind
 ```
 
+## A card for your GitHub profile
+
+<img src="docs/card.svg" alt="A code-rewind card: 1,265 commits, a dot calendar of the year, and the persona 'The AI Pilot'" width="560">
+
+Add this workflow to your profile repository (the one named after you,
+`<you>/<you>`) as `.github/workflows/code-rewind.yml`:
+
+```yaml
+name: code-rewind card
+on:
+  schedule: [{ cron: '0 0 1 * *' }]   # on the first of every month
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: KAYSON-source/code-rewind@v0
+        with:
+          lang: en        # or zh, ko
+```
+
+Run it once from the Actions tab, then put the card in your README:
+
+```markdown
+![My year in code](code-rewind.svg)
+```
+
+The action counts your public commits on GitHub, the same way `--github` does.
+Inputs: `user`, `year`, `lang`, `path` (default `code-rewind.svg`) and `commit`
+(`'false'` to only write the file).
+
 ## Privacy
 
 Everything happens on your computer. code-rewind reads `git log` and, unless you
-pass `--no-ai`, the session logs Claude Code (`~/.claude/projects`) and Codex
-(`~/.codex/sessions`) already keep. It keeps only totals from those logs:
-no prompts, no file contents, no project paths. The report is one HTML file
+pass `--no-ai`, the session logs your AI coding tools already keep (Claude Code,
+Codex, Gemini CLI, Qwen Code, OpenCode and Aider). It keeps only totals from
+those logs: no prompts, no file contents, no project paths. The video is
+recorded in your browser and never leaves it.
+
+`--github` is the one mode that goes online: it asks GitHub's API for that
+user's public commits and makes shallow clones of their busiest repositories
+in your temp folder. Nothing is sent anywhere else. The report is one HTML file
 with no external requests: no fonts, scripts or analytics loaded from anywhere.
 
 Your email address never appears in the report. Commit messages and repository

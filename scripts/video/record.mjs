@@ -51,7 +51,6 @@ const PROMO_TEXT = {
     oneCommand: 'One command.',
     reading: 'Reading history 5/5',
     tCommits: 'commits',
-    latestLead: 'Your latest night',
     posterSub: 'Download it. Post it.',
     endLead: 'See your own year',
     endPrivacy: 'Runs on your machine. Nothing is uploaded.',
@@ -64,7 +63,6 @@ const PROMO_TEXT = {
     oneCommand: '只要一条命令',
     reading: '正在读取提交历史 5/5',
     tCommits: '次提交',
-    latestLead: '你最晚的一次提交',
     posterSub: '下载下来，直接发朋友圈',
     endLead: '看看你自己的一年',
     endPrivacy: '全部在本地运行，不上传任何数据',
@@ -77,7 +75,6 @@ const PROMO_TEXT = {
     oneCommand: '명령어 한 줄이면 끝',
     reading: '커밋 기록 읽는 중 5/5',
     tCommits: '커밋',
-    latestLead: '가장 늦은 밤의 커밋',
     posterSub: '저장해서 바로 공유하세요',
     endLead: '나의 한 해 보러 가기',
     endPrivacy: '내 컴퓨터에서만 실행돼요. 아무것도 업로드되지 않아요.',
@@ -85,27 +82,13 @@ const PROMO_TEXT = {
     star: '★ GitHub에서 Star 누르기',
   },
 }[lang]
-const T = {
-  ...t,
-  ...PROMO_TEXT,
-  commitsUnitText: fill(t.posterUnit, { n: stats.totals.commits }),
-  commitsAcrossText: fill(t.commitsAcross, {
-    repos: stats.totals.repos,
-    days: stats.totals.activeDays,
-    total: stats.totals.daysElapsed,
-  }),
-  calendarBusiestText: fill(t.calendarBusiest, {
-    date: new Intl.DateTimeFormat(t.locale, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(stats.busiestDay.day + 'T00:00:00Z')),
-    n: stats.busiestDay.commits,
-  }),
-  aiUnitText: fill(t.aiUnit, { n: stats.ai.coAuthored }),
-}
+const T = { ...t, ...PROMO_TEXT }
 const promoPath = join(work, 'promo.html')
 writeFileSync(
   promoPath,
   `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block;width:540px;height:960px}</style></head><body><canvas id="c"></canvas>
 <script>window.PROMO = ${scriptJson({ stats, strings: T, poster, title: fill(t.titleFor, { who: 'Ada', year }) })}</script>
-<script>${readFileSync(join(here, 'promo.js'), 'utf8')}</script></body></html>`,
+<script>${readFileSync(join(root, 'src', 'report', 'video.js'), 'utf8')}</script></body></html>`,
 )
 
 // 3. Drive Chrome over the DevTools protocol.

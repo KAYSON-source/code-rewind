@@ -24,3 +24,16 @@ jobs:
         run: node bin/code-rewind.js --demo --no-open --out demo.html
       - name: Runs on its own history
         run: node bin/code-rewind.js --everyone --no-open --no-ai --no-html --year 2026
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The card action draws a card
+        uses: ./
+        with:
+          user: KAYSON-source
+          year: '2026'
+          path: card.svg
+          commit: 'false'
+      - run: grep -q '<svg' card.svg

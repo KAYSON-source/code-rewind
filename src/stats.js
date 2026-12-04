@@ -2,7 +2,7 @@
 // Pure functions only: no git, no file system, easy to test.
 
 import { colorOf, isNoise, languageOf } from './languages.js'
-import { aiToolsInCommit } from './ai.js'
+import { AI_LOGS, aiToolsInCommit } from './ai.js'
 import { elapsedDays, pickPersona } from './persona.js'
 
 /** @typedef {import('./git.js').Commit} Commit */
@@ -246,8 +246,7 @@ export function computeStats(commits, meta) {
       coAuthored: aiCommits,
       coAuthoredShare: aiCommits / n,
       byTool: aiByTool,
-      claude: meta.ai?.claude ?? null,
-      codex: meta.ai?.codex ?? null,
+      ...Object.fromEntries(AI_LOGS.map(([key]) => [key, meta.ai?.[key] ?? null])),
     },
     /** @type {{ primary: string, badges: string[] }} */
     persona: { primary: 'builder', badges: [] },

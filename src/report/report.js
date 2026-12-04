@@ -153,7 +153,10 @@
     return parts.length > 2 ? '…/' + parts.slice(-2).join('/') : p
   }
 
-  const hasAi = () => S.ai.coAuthored > 0 || S.ai.claude || S.ai.codex
+  // Local session logs, in the order src/ai.js reads them.
+  const AI_LOGS = [['claude', 'Claude Code'], ['codex', 'Codex'], ['gemini', 'Gemini CLI'], ['qwen', 'Qwen Code'], ['opencode', 'OpenCode'], ['aider', 'Aider']]
+  const aiLogs = () => AI_LOGS.filter(([key]) => S.ai[key])
+  const hasAi = () => S.ai.coAuthored > 0 || aiLogs().length > 0
 
   function aiCards(withCommits = true) {
     const cards = []
@@ -161,7 +164,7 @@
       const tools = Object.entries(S.ai.byTool).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${nf(v)}`).join(', ')
       cards.push(`<div><h3>${esc(t.tAiCommits)}</h3><div class="v">${nf(S.ai.coAuthored)}</div><p>${esc(tools)}</p></div>`)
     }
-    for (const [key, name] of [['claude', t.aiClaude], ['codex', t.aiCodex]]) {
+    for (const [key, name] of aiLogs()) {
       const a = S.ai[key]
       if (!a) continue
       const bits = [fill(t.aiPrompts, { n: nf(a.prompts) }), fill(t.aiTokens, { n: compact(a.tokens.total) }), fill(t.aiDays, { n: nf(a.activeDays) })]
@@ -264,7 +267,7 @@
         return `
         <p class="lead">${esc(t.aiLead)}</p>
         ${headline}
-        ${S.ai.claude || S.ai.codex ? `<div class="chart">${aiCards(!S.ai.coAuthored)}</div>` : ''}`
+        ${aiLogs().length ? `<div class="chart">${aiCards(!S.ai.coAuthored)}</div>` : ''}`
       })
     }
 
@@ -287,6 +290,7 @@
             <button type="button" class="nav-btn primary" data-action="download">${esc(t.download)}</button>
             <button type="button" class="nav-btn" data-action="copy">${esc(t.copy)}</button>
           </div>
+          ${videoButton()}
           <div class="actions">
             <button type="button" class="link" data-action="replay">${esc(t.replay)}</button>
           </div>
@@ -396,6 +400,7 @@
       else if (a === 'lang') switchLang(btn.dataset.lang)
       else if (a === 'download') download()
       else if (a === 'copy') copy(btn)
+      else if (a === 'video') openVideo()
       return
     }
     // Tap anywhere on a slide: left third goes back, the rest goes forward.
@@ -407,7 +412,7 @@
   })
 
   document.addEventListener('keydown', (e) => {
-    if (story.hidden || e.metaKey || e.ctrlKey || e.altKey) return
+    if (story.hidden || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
     if (e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
       e.preventDefault()
@@ -441,6 +446,7 @@
         </div>
         <div class="tools">
           <span class="langs">${langButtons()}</span>
+          ${videoButton('nav-btn')}
           <button type="button" class="nav-btn primary" data-action="replay">${esc(t.replay)}</button>
         </div>
       </header>
@@ -681,6 +687,91 @@
     }
     btn.textContent = t.copied
     setTimeout(() => (btn.textContent = t.copy), 1600)
+  }
+
+  // ---------- video ----------
+
+  const canRecord = () => typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream && !!window.RewindVideo
+
+  function videoButton(cls = 'link') {
+    if (!canRecord()) return ''
+    const button = `<button type="button" class="${cls}" data-action="video">${esc(t.videoMake)}</button>`
+    return cls === 'link' ? `<div class="actions">${button}</div>` : button
+  }
+
+  /** A dialog that plays the reader's own year into a MediaRecorder and offers the file. */
+  function openVideo() {
+    document.querySelector('dialog.video')?.remove()
+    const dlg = document.createElement('dialog')
+    dlg.className = 'video'
+    dlg.setAttribute('aria-label', t.videoMake)
+    dlg.innerHTML = `
+      <canvas aria-hidden="true"></canvas>
+      <div class="video-side">
+        <h2>${esc(t.videoMake)}</h2>
+        <p class="video-status" aria-live="polite"></p>
+        <div class="video-bar" hidden><span></span></div>
+        <div class="actions">
+          <button type="button" class="nav-btn primary" data-v="start">${esc(t.videoMake)}</button>
+          <button type="button" class="link" data-v="close">${esc(t.close)}</button>
+        </div>
+      </div>`
+    document.body.appendChild(dlg)
+    const posterCanvas = document.createElement('canvas')
+    posterCanvas.width = 1080
+    posterCanvas.height = 1350
+    drawPoster(posterCanvas)
+    const video = window.RewindVideo(dlg.querySelector('canvas'), { stats: S, strings: { ...t, posterSub: '' }, poster: posterCanvas, title: titleText(), personal: true })
+    video.render(1.6)
+    const status = dlg.querySelector('.video-status')
+    const bar = dlg.querySelector('.video-bar')
+    const actions = dlg.querySelector('.actions')
+    const type = video.mimeType()
+    status.textContent = type ? fill(t.videoHint, { s: Math.round(video.DURATION) }) : t.videoUnsupported
+    if (!type) actions.querySelector('[data-v="start"]').remove()
+    let url = ''
+    let closed = false
+    const close = () => {
+      closed = true
+      if (url) URL.revokeObjectURL(url)
+      dlg.close()
+      dlg.remove()
+    }
+    dlg.addEventListener('cancel', (e) => {
+      e.preventDefault()
+      close()
+    })
+    dlg.addEventListener('click', async (e) => {
+      if (e.target === dlg) return close()
+      const b = e.target.closest('[data-v]')
+      if (!b) return
+      if (b.dataset.v === 'close') return close()
+      if (b.dataset.v !== 'start') return
+      actions.querySelectorAll('[data-v="start"], a').forEach((x) => x.remove())
+      bar.hidden = false
+      const fillBar = bar.querySelector('span')
+      let blob
+      try {
+        blob = await video.record({
+          onProgress: (p) => {
+            status.textContent = fill(t.videoRecording, { p: Math.round(p * 100) })
+            fillBar.style.width = `${p * 100}%`
+          },
+        })
+      } catch {
+        status.textContent = t.videoUnsupported
+        return
+      }
+      if (closed) return
+      bar.hidden = true
+      if (url) URL.revokeObjectURL(url)
+      url = URL.createObjectURL(blob)
+      const ext = blob.type.includes('mp4') ? 'mp4' : 'webm'
+      status.textContent = fill(t.videoHint, { s: Math.round(video.DURATION) })
+      actions.insertAdjacentHTML('afterbegin', `<a class="nav-btn primary" href="${url}" download="code-rewind-${S.year}.${ext}">${esc(t.videoDownload)}</a><button type="button" class="nav-btn" data-v="start">${esc(t.videoAgain)}</button>`)
+      actions.querySelector('a').focus()
+    })
+    dlg.showModal()
   }
 
   // ---------- start ----------

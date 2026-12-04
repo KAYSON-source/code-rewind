@@ -1,0 +1,66 @@
+name: code-rewind card
+description: Draw your year in code as an SVG card and keep it up to date in your profile README.
+author: KAYSON-source
+branding:
+  icon: rewind
+  color: blue
+
+inputs:
+  user:
+    description: GitHub user whose public commits to count. Defaults to the owner of the repository the workflow runs in.
+    default: ${{ github.repository_owner }}
+  year:
+    description: Year to look back on. Defaults to this year (last year in January).
+    default: ''
+  lang:
+    description: Card language, en, zh or ko.
+    default: en
+  path:
+    description: Where to write the SVG, relative to the repository root.
+    default: code-rewind.svg
+  commit:
+    description: Commit and push the card when it changed ("true" or "false").
+    default: 'true'
+  token:
+    description: Token for the GitHub API. The workflow's own token is enough for public commits.
+    default: ${{ github.token }}
+
+outputs:
+  path:
+    description: Path of the written card.
+    value: ${{ inputs.path }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20
+
+    - name: Draw the card
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+        INPUT_USER: ${{ inputs.user }}
+        INPUT_YEAR: ${{ inputs.year }}
+        INPUT_LANG: ${{ inputs.lang }}
+        INPUT_PATH: ${{ inputs.path }}
+      run: |
+        args=(--github "$INPUT_USER" --card "$INPUT_PATH" --lang "$INPUT_LANG" --no-html --no-open)
+        if [ -n "$INPUT_YEAR" ]; then args+=(--year "$INPUT_YEAR"); fi
+        node "$GITHUB_ACTION_PATH/bin/code-rewind.js" "${args[@]}"
+
+    - name: Commit the card
+      if: inputs.commit == 'true'
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+      run: |
+        git add -- "$INPUT_PATH"
+        if git diff --cached --quiet; then
+          echo "The card did not change."
+          exit 0
+        fi
+        git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+          commit -m "Update code-rewind card"
+        git push

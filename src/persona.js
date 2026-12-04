@@ -1,6 +1,8 @@
 // A coding "persona" for the year, picked from the habits in the stats.
 // Each badge has a threshold; the persona is the badge you beat by the widest margin.
 
+import { AI_LOGS } from './ai.js'
+
 /**
  * @param {any} s  stats object being built in computeStats
  * @returns {{ primary: string, badges: string[] }}
@@ -13,7 +15,7 @@ export function pickPersona(s) {
   const avgLines = lines / commits
   const early = s.byHour.slice(5, 9).reduce((/** @type {number} */ a, /** @type {number} */ b) => a + b, 0) / commits
   const fixShare = (s.messages.types.fix ?? 0) / commits
-  const aiSessions = (s.ai.claude?.sessions ?? 0) + (s.ai.codex?.sessions ?? 0)
+  const aiSessions = AI_LOGS.reduce((n, [key]) => n + (s.ai[key]?.sessions ?? 0), 0)
   const elapsed = elapsedDays(s.year)
   const daily = s.totals.activeDays / Math.max(1, elapsed)
 

@@ -31,5 +31,6 @@ export function buildReport(stats, opts) {
     .replace('{{title}}', () => escapeHtml(title))
     .replace('/*{{css}}*/', () => read('report.css'))
     .replace('/*{{data}}*/', () => `window.REWIND = ${scriptJson({ stats, strings: STRINGS, lang: opts.lang, version: opts.version, demo: !!opts.demo, autoLang: !!opts.autoLang })};`)
+    .replace('/*{{video}}*/', () => read('video.js'))
     .replace('/*{{js}}*/', () => read('report.js'))
 }

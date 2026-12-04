@@ -38,13 +38,20 @@ const SKIP_DIRS = new Set([
  * Run git and collect stdout. Resolves with { code, stdout, stderr }.
  * @param {string[]} args
  * @param {string} [cwd]
+ * @param {{ timeoutMs?: number, env?: Record<string, string> }} [opts]
  * @returns {Promise<{code: number, stdout: string, stderr: string}>}
  */
-export function git(args, cwd) {
+export function git(args, cwd, opts = {}) {
   return new Promise((res) => {
     let child
     try {
-      child = spawn('git', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+      child = spawn('git', args, {
+        cwd,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+        timeout: opts.timeoutMs,
+        env: opts.env ? { ...process.env, ...opts.env } : undefined,
+      })
     } catch (err) {
       res({ code: 127, stdout: '', stderr: String(err) })
       return

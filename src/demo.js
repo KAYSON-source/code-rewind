@@ -130,6 +130,10 @@ export function demoAi() {
       sessions: 412, projects: 9, prompts: 3870, replies: 25110, activeDays: 168,
       busiestDay: null, tokens: { input: 0, output: 9_120_000, cacheRead: 0, cacheWrite: 0, total: 1_284_000_000 }, topModel: 'claude-opus-5-5',
     },
+    gemini: {
+      sessions: 41, prompts: 310, activeDays: 27, busiestDay: null,
+      tokens: { input: 0, output: 380_000, cached: 0, total: 46_000_000 }, topModel: 'gemini-3-pro',
+    },
     codex: {
       sessions: 96, prompts: 640, activeDays: 51, busiestDay: null,
       tokens: { input: 0, output: 1_400_000, cached: 0, total: 212_000_000 }, topModel: null,

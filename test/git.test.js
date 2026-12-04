@@ -84,3 +84,19 @@ test('findRepos walks folders but not into repositories', async (t) => {
   const deep = await findRepos([parent], 4)
   assert.equal(deep.length, 3)
 })
+
+test('commitFromSearch keeps the author’s own clock and co-authors', async () => {
+  const { commitFromSearch, displayNames } = await import('../src/github.js')
+  const c = commitFromSearch({
+    sha: 'abc',
+    commit: { author: { name: 'Ada', email: 'Ada@Example.com', date: '2026-11-27T23:38:43.000+09:00' }, message: 'feat: ship\n\nCo-authored-by: Claude <noreply@anthropic.com>' },
+  }, 'atlas')
+  assert.ok(c)
+  assert.equal(c.day, '2026-11-27')
+  assert.equal(c.hour, 23)
+  assert.equal(c.weekday, 5)
+  assert.equal(c.subject, 'feat: ship')
+  assert.equal(c.authorEmail, 'ada@example.com')
+  assert.deepEqual(c.coAuthors, ['Claude <noreply@anthropic.com>'])
+  assert.deepEqual([...displayNames(['a/web', 'b/web', 'a/api']).values()], ['a/web', 'b/web', 'api'])
+})

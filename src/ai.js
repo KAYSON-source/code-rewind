@@ -1,8 +1,9 @@
 // Your AI pair programmers: commits they co-authored, and how much you used
-// Claude Code and Codex this year according to their local session logs.
+// Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode and Aider this year,
+// according to their local session logs.
 // Only totals leave this module; no prompts, paths or file contents.
 
-import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -240,11 +241,240 @@ export async function readCodex(year, root) {
   }
 }
 
-/** @param {number} year */
-export async function readAiUsage(year) {
-  const [claude, codex] = await Promise.all([
-    readClaudeCode(year).catch(() => null),
-    readCodex(year).catch(() => null),
+
+/** Summary shape shared by the other tools' readers. */
+function tally() {
+  return {
+    /** @type {Set<string>} */ sessions: new Set(),
+    /** @type {Map<string, number>} */ days: new Map(),
+    /** @type {Map<string, number>} */ models: new Map(),
+    prompts: 0,
+    tokens: { input: 0, output: 0, cached: 0, total: 0 },
+    /** @param {string} session @param {number} ts */
+    prompt(session, ts) {
+      this.prompts++
+      this.sessions.add(session)
+      const day = localDay(ts)
+      this.days.set(day, (this.days.get(day) ?? 0) + 1)
+    },
+    /** @param {string} session @param {{input?: number, output?: number, cached?: number, total?: number}} u @param {string | null | undefined} model */
+    usage(session, u, model) {
+      this.sessions.add(session)
+      const input = u.input ?? 0
+      const output = u.output ?? 0
+      const cached = u.cached ?? 0
+      this.tokens.input += input
+      this.tokens.output += output
+      this.tokens.cached += cached
+      this.tokens.total += u.total ?? input + output + cached
+      if (model) this.models.set(model, (this.models.get(model) ?? 0) + output)
+    },
+    done() {
+      if (!this.sessions.size) return null
+      return { sessions: this.sessions.size, prompts: this.prompts, activeDays: this.days.size, tokens: this.tokens, topModel: topKey(this.models) }
+    },
+  }
+}
+
+/** @param {string} s @param {number} year */
+function inYear(s, year) {
+  const ts = typeof s === 'number' ? s : Date.parse(s)
+  return !Number.isNaN(ts) && new Date(ts).getFullYear() === year ? ts : null
+}
+
+/** Skip files last written before the year began. @param {string} file @param {number} year */
+function touchedSince(file, year) {
+  try {
+    return statSync(file).mtimeMs >= Date.UTC(year, 0, 1) - 86400000
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Gemini CLI: ~/.gemini/tmp/<project>/chats/session-*.jsonl (older versions: .json).
+ * @param {number} year
+ * @param {string} [root]
+ */
+export async function readGemini(year, root) {
+  const base = root ?? join(process.env.GEMINI_CLI_HOME ?? homedir(), '.gemini', 'tmp')
+  const files = listFiles(base, (f) => /[\\/]chats[\\/].*\.jsonl?$/.test(f)).filter((f) => touchedSince(f, year))
+  if (!files.length) return null
+  const t = tally()
+  for (const file of files) {
+    /** @type {Map<string, any>} */ const messages = new Map()
+    let session = file
+    const take = (/** @type {any} */ m) => {
+      if (m && typeof m.id === 'string' && typeof m.type === 'string') messages.set(m.id, m)
+    }
+    if (file.endsWith('.json')) {
+      try {
+        const doc = JSON.parse(readFileSync(file, 'utf8'))
+        session = doc.sessionId ?? file
+        for (const m of doc.messages ?? []) take(m)
+      } catch {
+        continue
+      }
+    } else {
+      await eachLine(file, (line) => {
+        if (!line.startsWith('{')) return
+        try {
+          const r = JSON.parse(line)
+          if (r.sessionId && !r.type) session = r.sessionId
+          else take(r)
+        } catch {}
+      })
+    }
+    for (const m of messages.values()) {
+      const ts = inYear(m.timestamp, year)
+      if (ts === null) continue
+      if (m.type === 'user') t.prompt(session, ts)
+      else if (m.type === 'gemini' && m.tokens) {
+        const k = m.tokens
+        t.usage(session, { input: (k.input ?? 0) - (k.cached ?? 0), output: (k.output ?? 0) + (k.thoughts ?? 0), cached: k.cached ?? 0, total: k.total }, m.model)
+      }
+    }
+  }
+  return t.done()
+}
+
+/**
+ * Qwen Code: JSONL chat records under ~/.qwen, one file per session.
+ * @param {number} year
+ * @param {string} [root]
+ */
+export async function readQwen(year, root) {
+  const base = root ?? join(homedir(), '.qwen')
+  const files = listFiles(base, (f) => /[\\/]chats[\\/][^\\/]+\.jsonl$/.test(f)).filter((f) => touchedSince(f, year))
+  if (!files.length) return null
+  const t = tally()
+  for (const file of files) {
+    /** @type {Set<string>} */ const seen = new Set()
+    await eachLine(file, (line) => {
+      if (!line.includes(`"${year}-`)) return
+      let r
+      try {
+        r = JSON.parse(line)
+      } catch {
+        return
+      }
+      const ts = inYear(r?.timestamp, year)
+      if (ts === null) return
+      if (r.uuid) {
+        if (seen.has(r.uuid)) return
+        seen.add(r.uuid)
+      }
+      const session = r.sessionId ?? file
+      if (r.type === 'user' && !r.subtype) t.prompt(session, ts)
+      else if (r.type === 'assistant' && r.usageMetadata) {
+        const u = r.usageMetadata
+        const cached = u.cachedContentTokenCount ?? 0
+        t.usage(session, { input: (u.promptTokenCount ?? 0) - cached, output: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0), cached, total: u.totalTokenCount }, r.model)
+      }
+    })
+  }
+  return t.done()
+}
+
+/**
+ * OpenCode: one JSON file per message under ~/.local/share/opencode/storage/message/<session>/.
+ * @param {number} year
+ * @param {string} [root]
+ */
+export async function readOpenCode(year, root) {
+  const data = process.env.XDG_DATA_HOME ?? join(homedir(), '.local', 'share')
+  const base = root ?? join(data, 'opencode', 'storage', 'message')
+  const files = listFiles(base, (f) => f.endsWith('.json')).filter((f) => touchedSince(f, year))
+  if (!files.length) return null
+  const t = tally()
+  for (const file of files) {
+    let m
+    try {
+      m = JSON.parse(readFileSync(file, 'utf8'))
+    } catch {
+      continue
+    }
+    const ts = inYear(m?.time?.created, year)
+    if (ts === null) continue
+    const session = m.sessionID ?? file
+    if (m.role === 'user') t.prompt(session, ts)
+    else if (m.role === 'assistant' && m.tokens) {
+      const k = m.tokens
+      const cached = (k.cache?.read ?? 0) + (k.cache?.write ?? 0)
+      t.usage(session, { input: k.input ?? 0, output: (k.output ?? 0) + (k.reasoning ?? 0), cached }, m.modelID)
+    }
+  }
+  return t.done()
+}
+
+/** "2.3k" -> 2300, "1.1M" -> 1100000. @param {string} s */
+function tokenCount(s) {
+  const m = /^([\d.,]+)\s*([kKmM]?)$/.exec(s.trim())
+  if (!m) return 0
+  const n = Number(m[1].replace(/,/g, ''))
+  return Math.round(n * (/k/i.test(m[2]) ? 1e3 : /m/i.test(m[2]) ? 1e6 : 1))
+}
+
+/**
+ * Aider appends to .aider.chat.history.md in each repository it ran in.
+ * @param {number} year
+ * @param {string[]} repos
+ */
+export async function readAider(year, repos) {
+  const files = [...new Set([...repos, homedir()])].map((r) => join(r, '.aider.chat.history.md')).filter((f) => existsSync(f) && touchedSince(f, year))
+  if (!files.length) return null
+  const t = tally()
+  for (const file of files) {
+    /** @type {string | null} */ let session = null
+    let ts = 0
+    let inPrompt = false
+    await eachLine(file, (line) => {
+      const start = /^# aider chat started at (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/.exec(line)
+      if (start) {
+        const at = Date.parse(`${start[1]}T${start[2]}`)
+        session = new Date(at).getFullYear() === year ? `${file}@${start[1]}T${start[2]}` : null
+        ts = at
+        inPrompt = false
+        return
+      }
+      if (!session) return
+      if (line.startsWith('#### ')) {
+        // A multi-line prompt is several "#### " lines in a row.
+        if (!inPrompt) t.prompt(session, ts)
+        inPrompt = true
+        return
+      }
+      inPrompt = false
+      const tok = /^> Tokens: ([\d.,]+[kKmM]?) sent(?:, ([\d.,]+[kKmM]?) cache write)?(?:, ([\d.,]+[kKmM]?) cache hit)?, ([\d.,]+[kKmM]?) received/.exec(line)
+      if (tok) {
+        const cached = tokenCount(tok[2] ?? '0') + tokenCount(tok[3] ?? '0')
+        t.usage(session, { input: tokenCount(tok[1]), output: tokenCount(tok[4]), cached }, null)
+      }
+    })
+  }
+  return t.done()
+}
+
+/** Local logs of AI coding tools, in the order the report lists them. */
+export const AI_LOGS = /** @type {const} */ ([
+  ['claude', 'Claude Code'],
+  ['codex', 'Codex'],
+  ['gemini', 'Gemini CLI'],
+  ['qwen', 'Qwen Code'],
+  ['opencode', 'OpenCode'],
+  ['aider', 'Aider'],
+])
+
+/** @param {number} year @param {string[]} [repos] repository roots, for Aider's per-repo history */
+export async function readAiUsage(year, repos = []) {
+  const safe = (/** @type {Promise<any>} */ p) => p.catch(() => null)
+  const [claude, codex, gemini, qwen, opencode, aider] = await Promise.all([
+    safe(readClaudeCode(year)),
+    safe(readCodex(year)),
+    safe(readGemini(year)),
+    safe(readQwen(year)),
+    safe(readOpenCode(year)),
+    safe(readAider(year, repos)),
   ])
-  return { claude, codex }
+  return { claude, codex, gemini, qwen, opencode, aider }
 }

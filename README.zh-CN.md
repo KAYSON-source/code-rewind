@@ -27,8 +27,10 @@ npx code-rewind
 
 - **一组可以点击翻页的故事**：提交次数、改动行数、最长连续提交和最长休息、高峰时段和最晚的一次提交、最常提交的星期几、主力语言、主力项目、你写提交信息的习惯，以及你的「编程人格」。
 - **一张海报**（1080 × 1350），支持中文、英文和韩语，可以直接下载分享。
+- **你自己的视频**：在报告最后一页点「生成我的视频」，浏览器会直接录出一段 25 秒的竖屏视频，可以发抖音、视频号或小红书。
+- **GitHub 主页卡片**：用 GitHub Action 每月自动更新（[见下文](#github-主页卡片)）。
 - **一个总览页面**，所有数据一屏看完。
-- **你的 AI 搭档**：统计 Claude、Copilot、Cursor、Codex、Gemini、Aider 等共同署名的提交，以及从本地日志读取的 Claude Code 和 Codex 全年会话数和 token 用量。
+- **你的 AI 搭档**：统计 Claude、Copilot、Cursor、Codex、Gemini、Aider 等共同署名的提交，以及从本地日志读取的 Claude Code、Codex、Gemini CLI、Qwen Code、OpenCode 和 Aider 全年会话数和 token 用量。
 - **终端摘要**，不想开浏览器时也能看。
 
 ## 用法
@@ -39,6 +41,8 @@ npx code-rewind ~/code ~/work      # 同时统计多个文件夹
 npx code-rewind --year 2025        # 换一年
 npx code-rewind --author me@work.com --author me@home.com
 npx code-rewind --everyone         # 统计整个团队
+npx code-rewind --github octocat   # 任何人在 GitHub 上的公开提交，不用先克隆
+npx code-rewind --card card.svg    # 额外生成一张 SVG 卡片，可以放进 README
 npx code-rewind --lang en          # English
 ```
 
@@ -47,13 +51,15 @@ npx code-rewind --lang en          # English
 | `-y, --year <年份>` | 统计哪一年。默认今年（1 月份默认去年）。 |
 | `-a, --author <文本>` | 统计作者名或邮箱包含该文本的提交，可重复使用。默认使用 `git config` 里的 `user.email` 和 `user.name`。 |
 | `--everyone` | 统计所有作者，适合做团队或项目报告。 |
+| `--github <用户名>` | 统计某个 GitHub 用户的公开提交，而不是本地文件夹。设置 `GITHUB_TOKEN` 可以放宽请求次数限制。 |
+| `--card <文件>` | 额外生成一张年度 SVG 卡片。 |
 | `--name <名字>` | 报告上显示的名字。 |
 | `-d, --depth <n>` | 在文件夹里向下查找仓库的层数，默认 3。 |
 | `-o, --out <文件>` | HTML 报告的保存位置，默认在系统临时目录。 |
 | `--no-open` | 不自动打开浏览器。 |
 | `--no-html` | 只输出终端摘要。 |
 | `--json` | 以 JSON 输出全部数据，方便自己做图。 |
-| `--no-ai` | 不读取 Claude Code 和 Codex 的会话日志。 |
+| `--no-ai` | 不读取 AI 编程工具的本地会话日志。 |
 | `--lang <en\|zh\|ko>` | 语言，默认跟随系统。报告页面里也可以随时切换。 |
 | `--demo` | 展示虚构数据。 |
 
@@ -65,9 +71,42 @@ npx code-rewind --lang en          # English
 npx github:KAYSON-source/code-rewind
 ```
 
+## GitHub 主页卡片
+
+<img src="docs/card-zh.svg" alt="code-rewind 卡片示例：1,265 次提交、全年日历和编程人格「AI 驾驶员」" width="560">
+
+在你的主页仓库（和用户名同名的 `<你>/<你>`）里新建 `.github/workflows/code-rewind.yml`：
+
+```yaml
+name: code-rewind card
+on:
+  schedule: [{ cron: '0 0 1 * *' }]   # 每月 1 号更新
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: KAYSON-source/code-rewind@v0
+        with:
+          lang: zh
+```
+
+在 Actions 页面手动运行一次，然后把卡片放进 README：
+
+```markdown
+![我的代码年度回放](code-rewind.svg)
+```
+
+这个 Action 和 `--github` 一样，统计你在 GitHub 上的公开提交。可选参数：`user`、`year`、`lang`、`path`（默认 `code-rewind.svg`）和 `commit`（设成 `'false'` 只生成文件、不提交）。
+
 ## 隐私
 
-所有计算都在你的电脑上完成。code-rewind 只读取 `git log`，以及（除非加了 `--no-ai`）Claude Code（`~/.claude/projects`）和 Codex（`~/.codex/sessions`）本来就保存在本地的会话日志，并且只保留总数：不会读取指令内容、文件内容或项目路径。生成的报告是一个独立的 HTML 文件，不加载任何外部字体、脚本或统计代码。
+所有计算都在你的电脑上完成。code-rewind 只读取 `git log`，以及（除非加了 `--no-ai`）AI 编程工具本来就保存在本地的会话日志（Claude Code、Codex、Gemini CLI、Qwen Code、OpenCode 和 Aider），并且只保留总数：不会读取指令内容、文件内容或项目路径。视频在你的浏览器里录制，不会离开你的电脑。
+
+只有 `--github` 模式需要联网：它向 GitHub API 查询该用户的公开提交，并把提交最多的几个仓库浅克隆到系统临时目录。除此之外不会向任何地方发送数据。生成的报告是一个独立的 HTML 文件，不加载任何外部字体、脚本或统计代码。
 
 报告里不会出现你的邮箱，但会出现提交信息和仓库名，分享海报前请看一眼。
 

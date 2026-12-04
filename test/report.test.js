@@ -64,3 +64,17 @@ test('language is picked from --lang or the environment', () => {
   assert.equal(resolveLang('zh_CN.UTF-8'), 'zh')
   assert.equal(resolveLang('en'), 'en')
 })
+
+test('renderCard draws a self-contained, escaped SVG in every language', async () => {
+  const { renderCard } = await import('../src/card.js')
+  const { demoCommits } = await import('../src/demo.js')
+  const { computeStats } = await import('../src/stats.js')
+  const stats = computeStats(demoCommits(2025), { year: 2025, who: 'A<b>&"c', mode: 'me', repoCount: 5 })
+  for (const lang of Object.keys(STRINGS)) {
+    const svg = renderCard(stats, { lang: /** @type {any} */ (lang) })
+    assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/)
+    assert.ok(!svg.includes('A<b>'), 'name is escaped')
+    assert.ok(!/href=|<script|@import|url\(/.test(svg), 'nothing external')
+    assert.equal((svg.match(/<circle /g) ?? []).length, 365)
+  }
+})

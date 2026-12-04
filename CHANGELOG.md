@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Make your own video: the report records a 25-second vertical video of your year in the browser (MP4 where supported, WebM otherwise), ready for Reels, Shorts, Stories, TikTok or Douyin.
+- `--github <user>`: look back on anyone's public year on GitHub without cloning anything yourself. Commit search finds the commits; shallow clones of the busiest repositories add lines, files and languages. Set `GITHUB_TOKEN` for higher rate limits.
+- `--card <file>`: a small SVG card of the year for a README, and a GitHub Action (`KAYSON-source/code-rewind@v0`) that keeps one up to date in your profile.
+- AI usage from more local logs: Gemini CLI, Qwen Code, OpenCode and Aider, alongside Claude Code and Codex.
+
 ## 0.2.0
 
 - Korean: the report, poster, terminal summary, README and promo video. `--lang ko`, or picked from your system language.

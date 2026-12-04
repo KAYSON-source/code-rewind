@@ -27,8 +27,10 @@ npx code-rewind
 
 - **넘겨 보는 스토리**: 커밋 수, 바꾼 코드 줄 수, 최장 연속 커밋과 가장 길게 쉰 기간, 가장 활발한 시간과 가장 늦은 밤의 커밋, 가장 많이 커밋한 요일, 주력 언어, 메인 프로젝트, 커밋 메시지 습관, 그리고 나의 코딩 페르소나.
 - **포스터**(1080 × 1350): 한국어, 영어, 중국어로 저장해서 바로 공유할 수 있어요.
+- **나만의 영상**: 리포트 마지막 장에서 「내 영상 만들기」를 누르면 브라우저가 25초짜리 세로 영상을 바로 녹화해 줘요. 릴스, 쇼츠, 스토리, 틱톡에 올릴 수 있어요.
+- **GitHub 프로필 카드**: GitHub Action이 매달 자동으로 업데이트해요([아래 참고](#github-프로필-카드)).
 - **요약 페이지**: 모든 숫자를 한 화면에서 볼 수 있어요.
-- **AI 페어 프로그래머**: Claude, Copilot, Cursor, Codex, Gemini, Aider 등이 공동 작성한 커밋, 그리고 로컬 로그에서 읽은 Claude Code와 Codex의 한 해 세션 수와 토큰 사용량.
+- **AI 페어 프로그래머**: Claude, Copilot, Cursor, Codex, Gemini, Aider 등이 공동 작성한 커밋, 그리고 로컬 로그에서 읽은 Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode, Aider의 한 해 세션 수와 토큰 사용량.
 - **터미널 요약**: 브라우저를 열기 귀찮을 때를 위해.
 
 ## 사용법
@@ -39,6 +41,8 @@ npx code-rewind ~/code ~/work      # 여러 폴더를 한 번에
 npx code-rewind --year 2025        # 다른 해
 npx code-rewind --author me@work.com --author me@home.com
 npx code-rewind --everyone         # 팀 전체의 한 해
+npx code-rewind --github octocat   # 누구든 GitHub 공개 커밋으로, 클론 없이
+npx code-rewind --card card.svg    # README용 SVG 카드도 함께 만들기
 npx code-rewind --lang ko          # 한국어
 ```
 
@@ -47,13 +51,15 @@ npx code-rewind --lang ko          # 한국어
 | `-y, --year <연도>` | 결산할 연도. 기본값은 올해(1월에는 작년). |
 | `-a, --author <텍스트>` | 작성자 이름이나 이메일에 이 텍스트가 들어간 커밋을 셉니다. 여러 번 쓸 수 있어요. 기본값은 `git config`의 `user.email`과 `user.name`. |
 | `--everyone` | 모든 작성자를 셉니다. 팀이나 프로젝트 리포트용. |
+| `--github <사용자>` | 로컬 폴더 대신 GitHub 사용자의 공개 커밋을 셉니다. `GITHUB_TOKEN`을 설정하면 요청 한도가 늘어나요. |
+| `--card <파일>` | 한 해를 담은 작은 SVG 카드도 만들어요. |
 | `--name <이름>` | 리포트에 표시할 이름. |
 | `-d, --depth <n>` | 폴더 안에서 저장소를 찾을 깊이. 기본값 3. |
 | `-o, --out <파일>` | HTML 리포트를 저장할 위치. 기본값은 시스템 임시 폴더. |
 | `--no-open` | 브라우저를 열지 않아요. |
 | `--no-html` | 터미널 요약만 출력해요. |
 | `--json` | 모든 숫자를 JSON으로 출력해요. 직접 차트를 만들 때 쓰세요. |
-| `--no-ai` | Claude Code와 Codex 세션 로그를 읽지 않아요. |
+| `--no-ai` | AI 코딩 도구의 로컬 세션 로그를 읽지 않아요. |
 | `--lang <en\|zh\|ko>` | 언어. 기본값은 시스템 언어. 리포트 안에서도 바로 바꿀 수 있어요. |
 | `--demo` | 가상의 데이터를 보여 줘요. |
 
@@ -65,9 +71,42 @@ GitHub에서 바로 실행할 수도 있어요:
 npx github:KAYSON-source/code-rewind
 ```
 
+## GitHub 프로필 카드
+
+<img src="docs/card-ko.svg" alt="code-rewind 카드 예시: 커밋 1,265개, 한 해 달력, 코딩 페르소나 'AI 파일럿'" width="560">
+
+프로필 저장소(사용자 이름과 같은 `<나>/<나>`)에 `.github/workflows/code-rewind.yml`을 추가하세요:
+
+```yaml
+name: code-rewind card
+on:
+  schedule: [{ cron: '0 0 1 * *' }]   # 매달 1일
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: KAYSON-source/code-rewind@v0
+        with:
+          lang: ko
+```
+
+Actions 탭에서 한 번 실행한 다음, README에 카드를 넣으세요:
+
+```markdown
+![나의 코드 되감기](code-rewind.svg)
+```
+
+이 Action은 `--github`처럼 GitHub의 공개 커밋을 셉니다. 입력값: `user`, `year`, `lang`, `path`(기본값 `code-rewind.svg`), `commit`(`'false'`면 파일만 만들고 커밋하지 않아요).
+
 ## 개인정보
 
-모든 계산은 내 컴퓨터에서 이루어집니다. code-rewind는 `git log`와, `--no-ai`를 붙이지 않았다면 Claude Code(`~/.claude/projects`)와 Codex(`~/.codex/sessions`)가 원래 로컬에 남기는 세션 로그만 읽어요. 그 로그에서는 합계만 가져오고, 프롬프트 내용, 파일 내용, 프로젝트 경로는 읽지 않아요. 리포트는 하나의 HTML 파일이고, 외부 폰트, 스크립트, 분석 도구를 전혀 불러오지 않아요.
+모든 계산은 내 컴퓨터에서 이루어집니다. code-rewind는 `git log`와, `--no-ai`를 붙이지 않았다면 AI 코딩 도구(Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode, Aider)가 원래 로컬에 남기는 세션 로그만 읽어요. 그 로그에서는 합계만 가져오고, 프롬프트 내용, 파일 내용, 프로젝트 경로는 읽지 않아요. 영상은 브라우저 안에서 녹화되고 밖으로 나가지 않아요.
+
+인터넷을 쓰는 건 `--github` 모드뿐이에요. GitHub API에 그 사용자의 공개 커밋을 묻고, 커밋이 가장 많은 저장소들을 임시 폴더에 얕게 클론해요. 그 밖에는 아무 데도 보내지 않아요. 리포트는 하나의 HTML 파일이고, 외부 폰트, 스크립트, 분석 도구를 전혀 불러오지 않아요.
 
 리포트에 이메일 주소는 나오지 않지만, 커밋 메시지와 저장소 이름은 나와요. 포스터를 공유하기 전에 한번 확인해 주세요.
 
