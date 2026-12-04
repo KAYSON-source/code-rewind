@@ -37,7 +37,7 @@ Options
       --no-html          Only print the terminal summary
       --json             Print the raw numbers as JSON and exit
       --no-ai            Skip reading Claude Code and Codex session logs
-      --lang <en|zh>     Language (default: from your system)
+      --lang <en|zh|ko>  Language (default: from your system)
       --demo             Show a made-up developer's year
   -v, --version          Print the version
   -h, --help             Print this help

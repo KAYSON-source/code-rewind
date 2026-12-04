@@ -4,7 +4,7 @@ import { buildReport, scriptJson } from '../src/report/build.js'
 import { computeStats } from '../src/stats.js'
 import { demoAi, demoCommits } from '../src/demo.js'
 import { renderSummary } from '../src/terminal.js'
-import { fill } from '../src/i18n.js'
+import { STRINGS, fill, resolveLang } from '../src/i18n.js'
 
 const stats = computeStats(demoCommits(2025), { year: 2025, who: 'Ada', mode: 'me', repoCount: 5, ai: demoAi() })
 
@@ -37,12 +37,30 @@ test('report is one self-contained HTML file', () => {
   assert.ok(!/<(script|link|img)[^>]+(src|href)=["']https?:/i.test(html), 'no external resources')
 })
 
-test('terminal summary renders in both languages, with and without color', () => {
-  for (const lang of /** @type {const} */ (['en', 'zh'])) {
+test('terminal summary renders in every language, with and without color', () => {
+  for (const lang of /** @type {(keyof typeof STRINGS)[]} */ (Object.keys(STRINGS))) {
     for (const level of [0, 3]) {
       const out = renderSummary(stats, { lang, level, reportPath: '/tmp/x.html', opened: true })
       assert.ok(out.includes('/tmp/x.html'))
       if (!level) assert.ok(!out.includes('\x1b['))
     }
   }
+})
+
+test('every language has every string', () => {
+  const shape = (/** @type {any} */ o) => Object.keys(o).sort().join()
+  for (const [lang, t] of Object.entries(STRINGS)) {
+    assert.equal(shape(t), shape(STRINGS.en), lang)
+    assert.equal(shape(t.personas), shape(STRINGS.en.personas), lang)
+    assert.equal(shape(t.msgTypes), shape(STRINGS.en.msgTypes), lang)
+    assert.equal(t.weekdays.length, 7, lang)
+    assert.equal(t.months.length, 12, lang)
+  }
+})
+
+test('language is picked from --lang or the environment', () => {
+  assert.equal(resolveLang('ko'), 'ko')
+  assert.equal(resolveLang('ko-KR'), 'ko')
+  assert.equal(resolveLang('zh_CN.UTF-8'), 'zh')
+  assert.equal(resolveLang('en'), 'en')
 })

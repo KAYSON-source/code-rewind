@@ -7,7 +7,7 @@
 One command turns your git history into a year-in-review you can flip through,
 plus a poster you can share. It runs on your machine and uploads nothing.
 
-**[Try the live demo](https://kayson-source.github.io/code-rewind/)** · [中文说明](README.zh-CN.md)
+**[Try the live demo](https://kayson-source.github.io/code-rewind/)** · [中文说明](README.zh-CN.md) · [한국어](README.ko.md)
 
 <img src="docs/promo-en.gif" alt="code-rewind in 30 seconds: one command, your commit count, a dot calendar of the year, your latest night, your AI pair programmers, your persona and a poster" width="300">
 &nbsp;&nbsp;
@@ -36,7 +36,7 @@ Want to see it before pointing it at your own code? Open the
 - **A story you can tap through**: commits, lines changed, your longest streak
   and longest break, your peak hour and latest night, favourite weekday, main
   language, main project, how you write commit messages, and a coding persona.
-- **A poster** (1080 × 1350) to download and share, in English or Chinese.
+- **A poster** (1080 × 1350) to download and share, in English, Chinese or Korean.
 - **An overview page** with every number on one screen.
 - **Your AI pair programmers**: commits co-authored by Claude, Copilot, Cursor,
   Codex, Gemini, Aider and others, plus your Claude Code and Codex sessions
@@ -54,6 +54,7 @@ npx code-rewind --year 2025        # another year
 npx code-rewind --author me@work.com --author me@home.com
 npx code-rewind --everyone         # a whole team's year in one repository
 npx code-rewind --lang zh          # 中文
+npx code-rewind --lang ko          # 한국어
 ```
 
 | Option | What it does |
@@ -68,7 +69,7 @@ npx code-rewind --lang zh          # 中文
 | `--no-html` | Only print the terminal summary. |
 | `--json` | Print every number as JSON, for your own charts. |
 | `--no-ai` | Don't read Claude Code or Codex session logs. |
-| `--lang <en\|zh>` | Language. Default: your system's. The report can switch in place. |
+| `--lang <en\|zh\|ko>` | Language. Default: your system's. The report can switch in place. |
 | `--demo` | Show a made-up year. |
 
 Needs Node.js 18.3 or newer and git. No other dependencies.

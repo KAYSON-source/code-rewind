@@ -1,7 +1,10 @@
 # Changelog
 
-## 0.1.1
+## 0.2.0
 
+- Korean: the report, poster, terminal summary, README and promo video. `--lang ko`, or picked from your system language.
+- The report lists every other language to switch to, each in its own name.
+- Chinese and Korean weekday labels in the terminal calendar are aligned with the dots again.
 - A livelier demo year, with a launch week and a 03:47 "ship it 🚀".
 - Live demo page for GitHub Pages (`docs/index.html`), which follows the browser's language.
 - Scripts to render the README images, a vertical promo video, a README GIF and a link preview image.

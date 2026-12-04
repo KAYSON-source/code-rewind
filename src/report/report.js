@@ -6,7 +6,9 @@
   const R = window.REWIND
   const S = R.stats
   // A shared demo page follows the visitor's browser language.
-  let lang = R.autoLang && /^zh/i.test(navigator.language || '') ? 'zh' : R.lang
+  const LANGS = Object.keys(R.strings)
+  const browserLang = (navigator.language || '').slice(0, 2).toLowerCase()
+  let lang = R.autoLang && LANGS.includes(browserLang) ? browserLang : R.lang
   let t = R.strings[lang]
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -164,7 +166,7 @@
       if (!a) continue
       const bits = [fill(t.aiPrompts, { n: nf(a.prompts) }), fill(t.aiTokens, { n: compact(a.tokens.total) }), fill(t.aiDays, { n: nf(a.activeDays) })]
       if (a.topModel) bits.push(fill(t.aiModel, { model: a.topModel }))
-      cards.push(`<div><h3>${esc(name)}</h3><div class="v">${esc(fill(t.aiSessions, { n: nf(a.sessions) }))}</div><p>${esc(bits.join(lang === 'zh' ? '，' : ', '))}</p></div>`)
+      cards.push(`<div><h3>${esc(name)}</h3><div class="v">${esc(fill(t.aiSessions, { n: nf(a.sessions) }))}</div><p>${esc(bits.join(t.listSep))}</p></div>`)
     }
     return `<div class="ai-grid">${cards.join('')}</div>`
   }
@@ -257,7 +259,7 @@
     if (hasAi()) {
       list.push(() => {
         const headline = S.ai.coAuthored
-          ? `<div>${print(nf(S.ai.coAuthored), '', S.ai.coAuthored)}<span class="unit">${esc(fill(t.aiUnit, { n: S.ai.coAuthored }))}</span></div><p class="after">${esc(fill(t.aiShare, { share: pct(S.ai.coAuthoredShare) }))} ${esc(Object.entries(S.ai.byTool).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${nf(v)}`).join(lang === 'zh' ? '，' : ', '))}</p>`
+          ? `<div>${print(nf(S.ai.coAuthored), '', S.ai.coAuthored)}<span class="unit">${esc(fill(t.aiUnit, { n: S.ai.coAuthored }))}</span></div><p class="after">${esc(fill(t.aiShare, { share: pct(S.ai.coAuthoredShare) }))} ${esc(Object.entries(S.ai.byTool).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${nf(v)}`).join(t.listSep))}</p>`
           : `<p class="after">${esc(t.aiNone)}</p>`
         return `
         <p class="lead">${esc(t.aiLead)}</p>
@@ -303,7 +305,7 @@
     slides = buildSlides()
     slidesEl.innerHTML = slides.map((fn, i) => `<article class="slide" aria-roledescription="slide" aria-label="${i + 1} / ${slides.length}"><div class="slide-inner">${fn()}</div></article>`).join('')
     ticksEl.innerHTML = slides.map(() => '<li></li>').join('')
-    story.querySelector('[data-action="lang"]').textContent = t.switchLang
+    story.querySelector('.langs').innerHTML = langButtons()
     story.querySelector('.story-tools [data-action="skip"]').textContent = t.skip
     story.querySelector('[data-action="prev"]').textContent = t.prev
     story.querySelector('.hint').textContent = t.tapHint
@@ -367,10 +369,17 @@
     overview.querySelector('h1').focus({ preventScroll: true })
   }
 
-  function switchLang() {
-    lang = lang === 'zh' ? 'en' : 'zh'
+  /** One link per other language, each written in its own language. */
+  function langButtons() {
+    return LANGS.filter((l) => l !== lang)
+      .map((l) => `<button type="button" class="link" data-action="lang" data-lang="${l}" lang="${R.strings[l].locale}">${esc(R.strings[l].langName)}</button>`)
+      .join('')
+  }
+
+  function switchLang(next) {
+    lang = next
     t = R.strings[lang]
-    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
+    document.documentElement.lang = t.locale
     document.title = titleText()
     if (!story.hidden) renderStory()
     if (!overview.hidden) renderOverview()
@@ -384,7 +393,7 @@
       else if (a === 'prev') show(current - 1)
       else if (a === 'skip') openOverview()
       else if (a === 'replay') openStory(0)
-      else if (a === 'lang') switchLang()
+      else if (a === 'lang') switchLang(btn.dataset.lang)
       else if (a === 'download') download()
       else if (a === 'copy') copy(btn)
       return
@@ -431,7 +440,7 @@
           <h1 tabindex="-1">${print(t.overviewTitle, 'ov-title')}</h1>
         </div>
         <div class="tools">
-          <button type="button" class="link" data-action="lang">${esc(t.switchLang)}</button>
+          <span class="langs">${langButtons()}</span>
           <button type="button" class="nav-btn primary" data-action="replay">${esc(t.replay)}</button>
         </div>
       </header>
@@ -482,8 +491,8 @@
 
   // ---------- poster ----------
 
-  const DISPLAY = '"Avenir Next Condensed", "Bahnschrift Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", "PingFang SC", "Microsoft YaHei", sans-serif'
-  const TEXT = '"Avenir Next", "Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif'
+  const DISPLAY = '"Avenir Next Condensed", "Bahnschrift Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", "PingFang SC", "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'
+  const TEXT = '"Avenir Next", "Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'
   let grain = null
 
   function grainLayer(w, h) {
@@ -560,7 +569,7 @@
     overprint(ctx, big, M - 6, baseline, size * 0.045)
     ctx.fillStyle = PINK
     ctx.font = `700 52px ${DISPLAY}`
-    ctx.fillText(lang === 'zh' ? '次提交' : fill(t.commitsUnit, { n: T.commits }), M, baseline + 66)
+    ctx.fillText(fill(t.posterUnit, { n: T.commits }), M, baseline + 66)
 
     // Halftone calendar
     const top = baseline + 120
@@ -585,7 +594,7 @@
     const cells = [
       [nf(T.additions + T.deletions), t.ovLines],
       [nf(T.activeDays), t.ovActive],
-      [`${nf(S.streak.days)}${lang === 'zh' ? '天' : 'd'}`, t.ovStreak],
+      [fill(t.posterDays, { n: nf(S.streak.days) }), t.ovStreak],
       [S.languages[0] ? S.languages[0].name : '—', t.tTopLang],
       [clock(S.peakHour), t.tPeak],
       [S.repos[0] ? S.repos[0].name : '—', t.repoLead],

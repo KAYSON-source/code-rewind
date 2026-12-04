@@ -19,8 +19,8 @@
   const PINK = '#ff3d9a'
   const FAINT = '#c3c9d8'
   const MUTED = '#5b6492'
-  const DISPLAY = '"Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "PingFang SC", "Microsoft YaHei", sans-serif'
-  const TEXT = '"Avenir Next", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
+  const DISPLAY = '"Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "PingFang SC", "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'
+  const TEXT = '"Avenir Next", "Segoe UI", "PingFang SC", "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'
   const MONO = '"SF Mono", Menlo, Consolas, monospace'
 
   const canvas = document.getElementById('c')

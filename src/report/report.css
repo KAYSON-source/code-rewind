@@ -11,8 +11,8 @@
   --faint: #c3c9d8;         /* empty days, rules */
   --muted: #5b6492;
 
-  --display: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --text: "Avenir Next", "Segoe UI", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --display: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", "PingFang SC", "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --text: "Avenir Next", "Segoe UI", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
 
   --misreg-x: 0.045em;
   --misreg-y: 0.03em;
@@ -109,7 +109,7 @@ button { font: inherit; color: inherit; }
 }
 .ticks li.done { background: var(--blue); }
 .ticks li.now { background: var(--pink); }
-.story-tools { display: flex; gap: 1.25rem; }
+.story-tools, .langs { display: flex; gap: 1.25rem; }
 .link {
   background: none;
   border: 0;

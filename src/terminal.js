@@ -88,7 +88,7 @@ export function sparkline(values) {
 
 /**
  * @param {Stats} s
- * @param {{ lang: 'en' | 'zh', level: number, reportPath?: string, opened?: boolean }} opts
+ * @param {{ lang: import('./i18n.js').Lang, level: number, reportPath?: string, opened?: boolean }} opts
  */
 export function renderSummary(s, opts) {
   const t = STRINGS[opts.lang]
@@ -101,16 +101,18 @@ export function renderSummary(s, opts) {
   out.push(`  ${p.bold(title)}`)
   out.push('')
   const headline = [
-    `${p.bold(p.blue(nf.format(s.totals.commits)))} ${opts.lang === 'zh' ? '次提交' : fill(t.commitsShort, { n: s.totals.commits })}`,
+    `${p.bold(p.blue(nf.format(s.totals.commits)))} ${fill(t.commitsShort, { n: s.totals.commits })}`,
     `${p.blue('+' + nf.format(s.totals.additions))} ${p.pink('−' + nf.format(s.totals.deletions))} ${t.linesShort}`,
-    opts.lang === 'zh' ? `活跃 ${p.bold(nf.format(s.totals.activeDays))} 天` : `${p.bold(nf.format(s.totals.activeDays))} active ${s.totals.activeDays === 1 ? 'day' : 'days'}`,
-    opts.lang === 'zh' ? `最长连续 ${p.bold(nf.format(s.streak.days))} 天` : `${p.bold(nf.format(s.streak.days))}-day streak`,
+    // {b} is the number in bold; {n} only picks the plural.
+    fill(t.tActive, { n: s.totals.activeDays, b: p.bold(nf.format(s.totals.activeDays)) }),
+    fill(t.tStreak, { n: s.streak.days, b: p.bold(nf.format(s.streak.days)) }),
   ]
   out.push(`  ${headline.join(p.dim('   '))}`)
   out.push('')
   const labels = t.weekdaysShort
   calendar(s, p, opts.level).forEach((row, i) => {
-    const label = i % 2 === 1 ? labels[i].padEnd(opts.lang === 'zh' ? 3 : 4) : opts.lang === 'zh' ? '   ' : '    '
+    // Four columns either way: "Mon " or one double-width character and two spaces.
+    const label = i % 2 === 1 ? (opts.lang === 'en' ? labels[i].padEnd(4) : labels[i] + '  ') : '    '
     out.push(`  ${p.dim(label)}${row}`)
   })
   out.push('')

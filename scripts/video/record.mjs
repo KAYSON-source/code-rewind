@@ -18,7 +18,7 @@ import { STRINGS, fill } from '../../src/i18n.js'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..', '..')
 const { values: o } = parseArgs({ options: { lang: { type: 'string', default: 'zh' }, out: { type: 'string' }, frames: { type: 'string' }, gif: { type: 'string' }, fps: { type: 'string', default: '10' }, width: { type: 'string', default: '360' } } })
-const lang = /** @type {'en' | 'zh'} */ (o.lang === 'en' ? 'en' : 'zh')
+const lang = /** @type {keyof typeof STRINGS} */ (o.lang && o.lang in STRINGS ? o.lang : 'zh')
 const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version
 const work = mkdtempSync(join(tmpdir(), 'code-rewind-video-'))
@@ -71,11 +71,24 @@ const PROMO_TEXT = {
     endFree: '免费开源，支持 macOS、Windows、Linux',
     star: '★ 去 GitHub 点个 Star',
   },
+  ko: {
+    hook1: `${year}년도 거의 끝났어요.`,
+    hook2: '올해 코드를 얼마나 썼는지 알고 있나요?',
+    oneCommand: '명령어 한 줄이면 끝',
+    reading: '커밋 기록 읽는 중 5/5',
+    tCommits: '커밋',
+    latestLead: '가장 늦은 밤의 커밋',
+    posterSub: '저장해서 바로 공유하세요',
+    endLead: '나의 한 해 보러 가기',
+    endPrivacy: '내 컴퓨터에서만 실행돼요. 아무것도 업로드되지 않아요.',
+    endFree: '무료 오픈소스. macOS, Windows, Linux 지원.',
+    star: '★ GitHub에서 Star 누르기',
+  },
 }[lang]
 const T = {
   ...t,
   ...PROMO_TEXT,
-  commitsUnitText: lang === 'zh' ? '次提交' : fill(t.commitsUnit, { n: stats.totals.commits }),
+  commitsUnitText: fill(t.posterUnit, { n: stats.totals.commits }),
   commitsAcrossText: fill(t.commitsAcross, {
     repos: stats.totals.repos,
     days: stats.totals.activeDays,

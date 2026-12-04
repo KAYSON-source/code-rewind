@@ -25,7 +25,7 @@ const stats = computeStats(demoCommits(year), { year, who: 'Ada', mode: 'me', re
 /** @param {string[]} args */
 const run = (args) => execFileSync(chrome, ['--headless=new', '--hide-scrollbars', '--force-device-scale-factor=2', '--virtual-time-budget=4000', ...args], { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 })
 
-for (const lang of /** @type {const} */ (['en', 'zh'])) {
+for (const lang of /** @type {const} */ (['en', 'zh', 'ko'])) {
   const html = join(work, `report-${lang}.html`)
   writeFileSync(html, buildReport(stats, { lang, version }))
   const url = pathToFileURL(html).href

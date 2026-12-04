@@ -21,13 +21,13 @@ function escapeHtml(s) {
 
 /**
  * @param {import('../stats.js').Stats} stats
- * @param {{ lang: 'en' | 'zh', version: string, demo?: boolean, autoLang?: boolean }} opts
+ * @param {{ lang: import('../i18n.js').Lang, version: string, demo?: boolean, autoLang?: boolean }} opts
  */
 export function buildReport(stats, opts) {
   const t = STRINGS[opts.lang]
   const title = stats.mode === 'everyone' ? fill(t.title, { year: stats.year }) : fill(t.titleFor, { who: stats.who, year: stats.year })
   return read('template.html')
-    .replace('{{lang}}', opts.lang === 'zh' ? 'zh-CN' : 'en')
+    .replace('{{lang}}', t.locale)
     .replace('{{title}}', () => escapeHtml(title))
     .replace('/*{{css}}*/', () => read('report.css'))
     .replace('/*{{data}}*/', () => `window.REWIND = ${scriptJson({ stats, strings: STRINGS, lang: opts.lang, version: opts.version, demo: !!opts.demo, autoLang: !!opts.autoLang })};`)

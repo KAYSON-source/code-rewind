@@ -7,7 +7,7 @@
 一条命令，把 git 提交历史变成可以翻页浏览的年度报告，外加一张能直接分享的海报。
 全部在本地运行，不上传任何数据。
 
-**[在线体验 demo](https://kayson-source.github.io/code-rewind/)** · [English](README.md)
+**[在线体验 demo](https://kayson-source.github.io/code-rewind/)** · [English](README.md) · [한국어](README.ko.md)
 
 <img src="docs/promo-zh.gif" alt="30 秒看懂 code-rewind：一条命令，提交次数、全年日历、最晚的一次提交、AI 搭档、编程人格和海报" width="300">
 &nbsp;&nbsp;
@@ -26,7 +26,7 @@ npx code-rewind
 ## 你会得到什么
 
 - **一组可以点击翻页的故事**：提交次数、改动行数、最长连续提交和最长休息、高峰时段和最晚的一次提交、最常提交的星期几、主力语言、主力项目、你写提交信息的习惯，以及你的「编程人格」。
-- **一张海报**（1080 × 1350），中英文都有，可以直接下载分享。
+- **一张海报**（1080 × 1350），支持中文、英文和韩语，可以直接下载分享。
 - **一个总览页面**，所有数据一屏看完。
 - **你的 AI 搭档**：统计 Claude、Copilot、Cursor、Codex、Gemini、Aider 等共同署名的提交，以及从本地日志读取的 Claude Code 和 Codex 全年会话数和 token 用量。
 - **终端摘要**，不想开浏览器时也能看。
@@ -54,7 +54,7 @@ npx code-rewind --lang en          # English
 | `--no-html` | 只输出终端摘要。 |
 | `--json` | 以 JSON 输出全部数据，方便自己做图。 |
 | `--no-ai` | 不读取 Claude Code 和 Codex 的会话日志。 |
-| `--lang <en\|zh>` | 语言，默认跟随系统。报告页面里也可以随时切换。 |
+| `--lang <en\|zh\|ko>` | 语言，默认跟随系统。报告页面里也可以随时切换。 |
 | `--demo` | 展示虚构数据。 |
 
 需要 Node.js 18.3 以上和 git，没有其他依赖。

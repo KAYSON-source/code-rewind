@@ -1,4 +1,4 @@
-// All words the terminal summary and the HTML report show, in English and Chinese.
+// All words the terminal summary and the HTML report show, in English, Chinese and Korean.
 // The report embeds this whole table, so a reader can switch language in place.
 // Placeholders look like {name}.
 
@@ -17,7 +17,8 @@ export const STRINGS = {
     intro: 'Every commit you made this year, played back. Counted on your machine; nothing leaves it.',
     demoIntro: 'Ada is made up, and so is her year. Run npx code-rewind in a terminal to see yours.',
     demoFoot: 'This page shows made-up data. For your own year, run',
-    switchLang: '中文',
+    langName: 'English',
+    listSep: ', ',
 
     commitsLead: 'This year you made',
     commitsLeadTeam: 'This year the team made',
@@ -121,6 +122,10 @@ export const STRINGS = {
     daysUnit: '{n|day|days}',
     linesShort: 'lines',
     commitsShort: '{n|commit|commits}',
+    posterUnit: '{n|commit|commits}',
+    posterDays: '{n}d',
+    tActive: '{b} active {n|day|days}',
+    tStreak: '{b}-day streak',
 
     // Terminal
     tScanning: 'Looking for git repositories…',
@@ -173,7 +178,8 @@ export const STRINGS = {
     intro: '把你今年的每一次提交重新播放一遍。全部在你的电脑上统计，不上传任何数据。',
     demoIntro: 'Ada 和她的这一年都是虚构的。在终端运行 npx code-rewind，看看你自己的。',
     demoFoot: '本页是虚构数据。想看你自己的一年，请运行',
-    switchLang: 'English',
+    langName: '中文',
+    listSep: '，',
 
     commitsLead: '今年你一共提交了',
     commitsLeadTeam: '今年团队一共提交了',
@@ -277,6 +283,10 @@ export const STRINGS = {
     daysUnit: '天',
     linesShort: '行',
     commitsShort: '次提交',
+    posterUnit: '次提交',
+    posterDays: '{n}天',
+    tActive: '活跃 {b} 天',
+    tStreak: '最长连续 {b} 天',
 
     tScanning: '正在查找 git 仓库…',
     tReading: '正在读取提交历史',
@@ -313,6 +323,165 @@ export const STRINGS = {
       builder: ['稳健建造者', '一次次提交，你搭起了自己的东西。'],
     },
   },
+  ko: {
+    locale: 'ko-KR',
+    title: '{year} 코드 되감기',
+    titleFor: '{who}의 {year} 코드 되감기',
+    team: '팀',
+    play: '재생',
+    skip: '요약 바로 보기',
+    next: '다음',
+    prev: '이전',
+    close: '닫기',
+    tapHint: '탭하거나 → 키를 눌러 계속',
+    intro: '올해 남긴 모든 커밋을 다시 재생합니다. 모든 계산은 내 컴퓨터에서 이루어지고, 아무것도 업로드되지 않아요.',
+    demoIntro: 'Ada와 Ada의 한 해는 가상의 데이터예요. 터미널에서 npx code-rewind를 실행하면 내 한 해를 볼 수 있어요.',
+    demoFoot: '이 페이지는 가상의 데이터입니다. 내 한 해를 보려면 다음을 실행하세요:',
+    langName: '한국어',
+    listSep: ', ',
+
+    commitsLead: '올해 남긴 커밋',
+    commitsLeadTeam: '올해 팀이 남긴 커밋',
+    commitsUnit: '개',
+    commitsAcross: '저장소 {repos}개에서, {total}일 중 {days}일 동안 코드를 썼어요.',
+    commitsAcrossOne: '저장소 1개에서, {total}일 중 {days}일 동안 코드를 썼어요.',
+
+    linesLead: '바꾼 코드',
+    linesUnit: '줄',
+    linesAdded: '추가',
+    linesDeleted: '삭제',
+    linesNet: '순변화: {net}줄.',
+    linesCleaner: '쓴 것보다 지운 게 더 많아요. 쉽지 않은 일이죠.',
+    linesGrower: '한 줄을 지울 때마다 새로운 코드를 {ratio}줄씩 썼어요.',
+    linesFiles: '그동안 파일 {files}개를 건드렸어요.',
+
+    calendarLead: '나의 한 해, 하루에 점 하나',
+    calendarBusiest: '가장 바빴던 날은 {date}, 커밋 {n}개를 남겼어요.',
+    calendarLegendLess: '적음',
+    calendarLegendMore: '많음',
+
+    streakLead: '최장 연속 커밋',
+    streakUnit: '일 연속',
+    streakRange: '{start} ~ {end}',
+    breakLine: '가장 길게 쉰 기간은 {n}일이에요({start} ~ {end}). 좋은 곳에 다녀왔길 바라요.',
+    noBreak: '커밋 사이에 하루 넘게 쉰 적이 한 번도 없어요.',
+
+    clockLead: '가장 활발한 시간',
+    clockLine: '커밋 대부분이 {hour} 무렵에 몰려 있어요.',
+    chrono_night: '밤이 깊을수록 집중력이 올라가는 타입이에요.',
+    chrono_morning: '오전에 가장 집중이 잘 되는 타입이에요.',
+    chrono_afternoon: '오후에 가장 집중이 잘 되는 타입이에요.',
+    chrono_evening: '저녁에 가장 집중이 잘 되는 타입이에요.',
+    latestNight: '가장 늦은 커밋: {date} {time}, 커밋 메시지는',
+
+    weekLead: '가장 많이 커밋한 요일',
+    weekendLine: '커밋의 {share}가 주말에 있었어요.',
+    weekdays: ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'],
+    weekdaysShort: ['일', '월', '화', '수', '목', '금', '토'],
+    months: ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'],
+
+    langLead: '가장 많이 쓴 언어',
+    langLine: '바꾼 코드의 {share}. 올해 쓴 언어는 모두 {n}개예요.',
+    langOther: '기타',
+
+    repoLead: '메인 프로젝트',
+    repoLine: '커밋 {n}개, 한 해의 {share}.',
+    fileLine: '손을 뗄 수 없었던 파일: {file}, 커밋 {n}번.',
+
+    msgLead: '작업을 설명하는 방식',
+    msgTypes: { feat: '기능', fix: '버그 수정', refactor: '리팩터링', docs: '문서', test: '테스트', perf: '성능', style: '스타일', chore: '잡일', other: '기타' },
+    msgAvg: '커밋 메시지는 평균 {n}자였어요.',
+    msgShortest: '올해 가장 짧은 커밋 메시지:',
+    msgWords: '가장 많이 쓴 단어',
+
+    aiLead: '나의 AI 페어 프로그래머',
+    aiCoauthored: 'AI가 공동 작성한 커밋 {n}개',
+    aiUnit: '개의 커밋을 AI와 함께 작성',
+    aiShare: '커밋의 {share}에 AI 공동 작성자가 있어요.',
+    aiClaude: 'Claude Code',
+    aiCodex: 'Codex',
+    aiSessions: '세션 {n}개',
+    aiPrompts: '프롬프트 {n}개',
+    aiTokens: '{n} 토큰',
+    aiDays: '{n}일 동안',
+    aiModel: '주로 {model}',
+    aiNone: '올해 커밋에서 AI 공동 작성자를 찾지 못했어요.',
+
+    personaLead: '나의 코딩 페르소나',
+    badgesLead: '함께 얻은 배지',
+
+    posterLead: '카드 한 장에 담은 나의 한 해',
+    download: '이미지 저장',
+    copy: '요약 복사',
+    copied: '복사했어요',
+    seeAll: '모든 숫자 보기',
+    replay: '다시 보기',
+    shareText: '나의 {year} 코드 결산: 커밋 {commits}개, 코드 {lines}줄 변경, {streak}일 연속 커밋. 나는 "{persona}"! code-rewind로 만들었어요',
+
+    overviewTitle: '모든 숫자',
+    ovCommits: '커밋',
+    ovLines: '바꾼 줄 수',
+    ovActive: '활동한 날',
+    ovStreak: '최장 연속',
+    ovRepos: '저장소',
+    ovFiles: '건드린 파일',
+    ovHours: '시간대별 커밋',
+    ovWeek: '요일별 커밋',
+    ovMonths: '월별 커밋',
+    ovLangs: '언어',
+    ovRepoList: '프로젝트',
+    ovFilesList: '가장 많이 고친 파일',
+    ovMessages: '커밋 메시지',
+    ovMoments: '순간들',
+    ovFirst: '첫 커밋',
+    ovLast: '마지막 커밋',
+    ovBiggest: '가장 큰 커밋',
+    ovLatest: '가장 늦은 밤',
+    ovAi: 'AI',
+    footer: 'code-rewind {version}이 내 컴퓨터에서 만들었어요. 아무것도 업로드되지 않았어요.',
+    daysUnit: '일',
+    linesShort: '줄',
+    commitsShort: '커밋',
+    posterUnit: '커밋',
+    posterDays: '{n}일',
+    tActive: '활동 {b}일',
+    tStreak: '최장 연속 {b}일',
+
+    tScanning: 'git 저장소를 찾는 중…',
+    tReading: '커밋 기록을 읽는 중',
+    tNoRepos: '{paths} 아래에서 git 저장소를 찾지 못했어요.',
+    tNoReposHint: '저장소 안에서 code-rewind를 실행하거나, 저장소가 들어 있는 폴더를 지정하세요: code-rewind ~/code',
+    tNoIdentity: '어떤 커밋이 내 것인지 알 수 없어요: 이 git에는 user.email이 설정되어 있지 않아요.',
+    tNoIdentityHint: '--author로 작성자를 지정하거나, --everyone으로 모든 작성자를 셀 수 있어요. 여기서 가장 활발한 작성자:',
+    tNoCommits: '{year}년, 저장소 {repos}개에서 {who}의 커밋을 찾지 못했어요.',
+    tNoCommitsAll: '{year}년, 저장소 {repos}개에서 커밋을 찾지 못했어요.',
+    tNoCommitsHint: '--year로 다른 해를 보거나, 폴더를 더 지정하거나, --author로 다른 이름이나 이메일을 넣어 보세요.',
+    tReport: '리포트',
+    tOpened: '브라우저에서 열었어요',
+    tSaved: '저장했어요',
+    tPersona: '페르소나',
+    tPeak: '가장 활발한 시간',
+    tTopLang: '주력 언어',
+    tBusiest: '가장 바빴던 날',
+    tAiCommits: 'AI 공동 작성 커밋',
+
+    personas: {
+      nightOwl: ['올빼미', '최고의 아이디어는 해가 진 뒤에 찾아왔어요.'],
+      earlyBird: ['얼리버드', '남들이 커피를 마시기도 전에 배포했어요.'],
+      weekendWarrior: ['주말 전사', '토요일은 배포하는 날이었죠.'],
+      marathoner: ['마라토너', '다들 계획만 하는 연속 기록을 실제로 해냈어요.'],
+      dailyDriver: ['매일 코딩러', '코딩이 거의 매일의 일상이었어요.'],
+      cleaner: ['코드 청소부', '쓴 것보다 지운 게 많아요. 코드베이스가 고마워할 거예요.'],
+      firefighter: ['소방관', '뭔가 터지면 언제나 그 자리에 있었어요.'],
+      polyglot: ['폴리글랏', '언어 하나로는 부족했어요.'],
+      architect: ['건축가', '큰 아이디어를 담은 큰 커밋.'],
+      sniper: ['스나이퍼', '작고 정확한 커밋을 하나씩, 또 하나씩.'],
+      aiPilot: ['AI 파일럿', '올해는 AI 페어와 함께 만들었어요.'],
+      novelist: ['소설가', '커밋 메시지마다 이야기가 한 편씩 담겨 있어요.'],
+      emojiArtist: ['이모지 아티스트', '✨ 하나면 되는데 굳이 글로 쓸 필요가?'],
+      builder: ['꾸준한 빌더', '커밋 하나하나로 무언가를 쌓아 올렸어요.'],
+    },
+  },
 }
 
 /** @typedef {keyof typeof STRINGS} Lang */
@@ -323,10 +492,11 @@ export const STRINGS = {
  * @returns {Lang}
  */
 export function resolveLang(wanted) {
-  if (wanted === 'zh' || wanted === 'en') return wanted
-  if (wanted?.toLowerCase().startsWith('zh')) return 'zh'
+  const pick = (/** @type {string} */ s) => /** @type {Lang | undefined} */ (Object.keys(STRINGS).find((l) => s.toLowerCase().startsWith(l)))
+  const given = wanted && pick(wanted)
+  if (given) return given
   const env = process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale || ''
-  return env.toLowerCase().startsWith('zh') ? 'zh' : 'en'
+  return pick(env) ?? 'en'
 }
 
 /**
