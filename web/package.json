@@ -1,0 +1,12 @@
+{
+  "name": "code-rewind",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "deploy": "cf deploy dist"
+  },
+  "devDependencies": {
+    "cf": "1.1.0"
+  }
+}

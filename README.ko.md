@@ -6,7 +6,7 @@
 
 명령어 한 줄로 GitHub에서 보낸 나의 한 해를 넘겨 보는 연말 결산 리포트와 공유용 포스터, 영상으로 바꿔 줍니다.
 
-**[라이브 데모 보기](https://kayson-source.github.io/code-rewind/)** · [English](README.md) · [中文说明](README.zh-CN.md)
+**[웹에서 바로 보기](https://code-rewind.xmwhy66.workers.dev/)** · **[라이브 데모 보기](https://kayson-source.github.io/code-rewind/)** · [English](README.md) · [中文说明](README.zh-CN.md)
 
 <img src="docs/promo-ko.gif" alt="30초 만에 보는 code-rewind: 명령어 한 줄, 커밋 수, 한 해 달력, 가장 늦은 밤의 커밋, AI 페어 프로그래머, 코딩 페르소나, 포스터" width="300">
 &nbsp;&nbsp;

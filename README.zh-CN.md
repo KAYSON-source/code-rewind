@@ -6,7 +6,7 @@
 
 一条命令，把你在 GitHub 上的这一年变成可以翻页浏览的年度报告，外加能直接分享的海报和视频。
 
-**[在线体验 demo](https://kayson-source.github.io/code-rewind/)** · [English](README.md) · [한국어](README.ko.md)
+**[打开网页版](https://code-rewind.xmwhy66.workers.dev/)** · **[在线体验 demo](https://kayson-source.github.io/code-rewind/)** · [English](README.md) · [한국어](README.ko.md)
 
 <img src="docs/promo-zh.gif" alt="30 秒看懂 code-rewind：一条命令，提交次数、全年日历、最晚的一次提交、AI 搭档、编程人格和海报" width="300">
 &nbsp;&nbsp;

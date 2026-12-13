@@ -7,7 +7,7 @@
 One command turns your year on GitHub into a year-in-review you can flip through,
 plus a poster and a video you can share.
 
-**[Try the live demo](https://kayson-source.github.io/code-rewind/)** · [中文说明](README.zh-CN.md) · [한국어](README.ko.md)
+**[Open the web app](https://code-rewind.xmwhy66.workers.dev/)** · **[Try the live demo](https://kayson-source.github.io/code-rewind/)** · [中文说明](README.zh-CN.md) · [한국어](README.ko.md)
 
 <img src="docs/promo-en.gif" alt="code-rewind in 30 seconds: one command, your commit count, a dot calendar of the year, your latest night, your AI pair programmers, your persona and a poster" width="300">
 &nbsp;&nbsp;
