@@ -4,8 +4,8 @@
 
 **Your year in code, rewound.**
 
-One command turns your git history into a year-in-review you can flip through,
-plus a poster you can share. It runs on your machine and uploads nothing.
+One command turns your year on GitHub into a year-in-review you can flip through,
+plus a poster and a video you can share.
 
 **[Try the live demo](https://kayson-source.github.io/code-rewind/)** · [中文说明](README.zh-CN.md) · [한국어](README.ko.md)
 
@@ -19,8 +19,9 @@ plus a poster you can share. It runs on your machine and uploads nothing.
 npx code-rewind
 ```
 
-Run it inside a repository, or in a folder that holds many (`~/code`), and your
-browser opens on your year:
+It finds your GitHub username (from the GitHub CLI or `git config github.user`,
+or asks once), reads your public commits for the year, and your browser opens
+on your year:
 
 | | |
 |---|---|
@@ -54,12 +55,13 @@ Want to see it before pointing it at your own code? Open the
 ## Usage
 
 ```bash
-npx code-rewind                    # this repository, or every repository below here
-npx code-rewind ~/code ~/work      # several folders at once
+npx code-rewind                    # your public year on GitHub
+npx code-rewind --github octocat   # anyone else's
+npx code-rewind --local            # local repositories instead: this one, or every one below here
+npx code-rewind ~/code ~/work      # several local folders at once
 npx code-rewind --year 2025        # another year
 npx code-rewind --author me@work.com --author me@home.com
 npx code-rewind --everyone         # a whole team's year in one repository
-npx code-rewind --github octocat   # anyone's public year on GitHub, no clone needed
 npx code-rewind --card card.svg    # also write an SVG card for a README
 npx code-rewind --lang zh          # 中文
 npx code-rewind --lang ko          # 한국어
@@ -68,9 +70,10 @@ npx code-rewind --lang ko          # 한국어
 | Option | What it does |
 |---|---|
 | `-y, --year <year>` | Year to look back on. Default: this year (last year during January). |
-| `-a, --author <text>` | Count commits whose author name or email contains this. Repeat for several identities. Default: your `git config user.email` and `user.name`. |
+| `-a, --author <text>` | Local only. Count commits whose author name or email contains this. Repeat for several identities. Default: your `git config user.email` and `user.name`. |
 | `--everyone` | Count every author, for a team or project report. |
-| `--github <user>` | Look back on a GitHub user's public commits instead of local folders. Set `GITHUB_TOKEN` for higher rate limits. |
+| `--github <user>` | Whose GitHub year to show. Default: yours. Set `GITHUB_TOKEN`, or sign in to the GitHub CLI, for higher rate limits. |
+| `--local` | Read local repositories instead of GitHub. Giving folders, `--author` or `--everyone` does this too. |
 | `--card <file>` | Also write a small SVG card of the year. |
 | `--name <name>` | The name shown on the report. |
 | `-d, --depth <n>` | How deep to look for repositories inside folders. Default: 3. |
@@ -126,15 +129,18 @@ Inputs: `user`, `year`, `lang`, `path` (default `code-rewind.svg`) and `commit`
 
 ## Privacy
 
-Everything happens on your computer. code-rewind reads `git log` and, unless you
-pass `--no-ai`, the session logs your AI coding tools already keep (Claude Code,
-Codex, Gemini CLI, Qwen Code, OpenCode and Aider). It keeps only totals from
-those logs: no prompts, no file contents, no project paths. The video is
-recorded in your browser and never leaves it.
+By default code-rewind asks GitHub's API for your public commits and makes
+shallow clones of your busiest repositories in your temp folder, to count lines
+and languages. Only public commits are counted, even when it could see private
+ones. Nothing is sent anywhere but GitHub, and nothing is uploaded.
 
-`--github` is the one mode that goes online: it asks GitHub's API for that
-user's public commits and makes shallow clones of their busiest repositories
-in your temp folder. Nothing is sent anywhere else. The report is one HTML file
+With `--local` (or folders) it never goes online: it reads `git log` on your
+machine, private work included.
+
+Either way, unless you pass `--no-ai`, it also reads the session logs your AI
+coding tools already keep (Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode
+and Aider) and keeps only totals: no prompts, no file contents, no project
+paths. The video is recorded in your browser and never leaves it. The report is one HTML file
 with no external requests: no fonts, scripts or analytics loaded from anywhere.
 
 Your email address never appears in the report. Commit messages and repository
@@ -160,14 +166,22 @@ names do, so look over the poster before you post it.
 
 ## FAQ
 
-**It says it can't tell which commits are mine.** git has no `user.email` set.
+**It can't tell my GitHub username.** Pass `--github <username>`, or save it
+once: `git config --global github.user <username>`.
+
+**My work is in private or company repositories.** Use `--local`, in a folder
+that holds them (`npx code-rewind ~/code`).
+
+**With `--local`, it says it can't tell which commits are mine.** git has no `user.email` set.
 Pass `--author` with your name or email; the error lists the most active
 authors to choose from.
 
 **My commits use several email addresses.** Repeat `--author` for each one.
 
-**Some commits are missing.** Only commits that exist locally are counted.
-Run `git fetch --all` first, or point code-rewind at more folders.
+**Some commits are missing.** GitHub only links commits made with an email
+address on your account, and its search sees default branches. With
+`--local`, only commits that exist locally are counted: run `git fetch --all`
+first, or point code-rewind at more folders.
 
 **Can I make a report for my team?** `npx code-rewind --everyone` in the
 team's repository. Session logs aren't read in this mode, since they describe

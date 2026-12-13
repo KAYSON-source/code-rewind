@@ -4,6 +4,7 @@
 // line counts, languages and files a local run would. Repositories that are
 // too big or fail to clone still count, from the search results alone.
 
+import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -26,6 +27,51 @@ export class GitHubError extends Error {
 /** A token from the environment, if there is one. Never required. */
 export function githubToken() {
   return process.env.GITHUB_TOKEN || process.env.GH_TOKEN || ''
+}
+
+/**
+ * Run a command and return its trimmed stdout, or '' if it fails or is missing.
+ * @param {string} cmd @param {string[]} args @param {number} [timeoutMs]
+ * @returns {Promise<string>}
+ */
+function output(cmd, args, timeoutMs = 8000) {
+  return new Promise((res) => {
+    let child
+    try {
+      child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'ignore'], timeout: timeoutMs, windowsHide: true })
+    } catch {
+      res('')
+      return
+    }
+    /** @type {Buffer[]} */ const out = []
+    child.stdout.on('data', (d) => out.push(d))
+    child.on('error', () => res(''))
+    child.on('close', (code) => res(code === 0 ? Buffer.concat(out).toString('utf8').trim() : ''))
+  })
+}
+
+/** A token for higher rate limits: the environment's, else the GitHub CLI's if it is signed in. */
+export async function findGitHubToken() {
+  return githubToken() || (await output('gh', ['auth', 'token']))
+}
+
+/**
+ * Who "you" are on GitHub, without asking: `git config github.user`,
+ * then the account the GitHub CLI is signed in to, then the owner of a token.
+ * @param {string} [token]
+ * @returns {Promise<string>} the login, or '' if none of these knows
+ */
+export async function detectGitHubUser(token = '') {
+  const configured = await output('git', ['config', '--get', 'github.user'])
+  if (configured) return configured
+  const fromCli = await output('gh', ['api', 'user', '--jq', '.login'])
+  if (fromCli) return fromCli
+  if (token) {
+    try {
+      return (await api('/user', token)).login ?? ''
+    } catch {}
+  }
+  return ''
 }
 
 /**
@@ -119,7 +165,8 @@ export async function collectFromGitHub(login, year, opts = {}) {
   let total = 0
   let limited = false
   for (let page = 1; page <= MAX_PAGES; page++) {
-    const q = encodeURIComponent(`author:${user.login} author-date:${year}-01-01..${year}-12-31`)
+    // Public commits only, even when the token could see private ones: the report is made to be shared.
+    const q = encodeURIComponent(`author:${user.login} author-date:${year}-01-01..${year}-12-31 is:public`)
     let r
     try {
       r = await api(`/search/commits?q=${q}&sort=author-date&order=asc&per_page=100&page=${page}`, token)

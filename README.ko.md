@@ -4,8 +4,7 @@
 
 **나의 한 해 코드를 처음부터 다시 재생합니다.**
 
-명령어 한 줄로 git 커밋 기록을 넘겨 보는 연말 결산 리포트와 공유용 포스터로 바꿔 줍니다.
-모든 계산은 내 컴퓨터에서 이루어지고, 아무것도 업로드되지 않아요.
+명령어 한 줄로 GitHub에서 보낸 나의 한 해를 넘겨 보는 연말 결산 리포트와 공유용 포스터, 영상으로 바꿔 줍니다.
 
 **[라이브 데모 보기](https://kayson-source.github.io/code-rewind/)** · [English](README.md) · [中文说明](README.zh-CN.md)
 
@@ -19,7 +18,7 @@
 npx code-rewind
 ```
 
-저장소 안에서 실행하거나, 저장소가 여러 개 들어 있는 폴더(`~/code` 같은 곳)에서 실행하면 브라우저에 나의 한 해가 열립니다.
+GitHub 사용자 이름을 알아서 찾고(GitHub CLI나 `git config github.user`에서, 못 찾으면 한 번 물어봐요) 올해의 공개 커밋을 읽어서, 브라우저에 나의 한 해를 열어 줍니다.
 
 먼저 구경해 보고 싶다면 [라이브 데모](https://kayson-source.github.io/code-rewind/)를 열거나 `npx code-rewind --demo`를 실행해 보세요. 가상의 개발자 한 명의 한 해를 보여 줍니다.
 
@@ -36,12 +35,13 @@ npx code-rewind
 ## 사용법
 
 ```bash
-npx code-rewind                    # 현재 저장소, 또는 현재 폴더 아래의 모든 저장소
-npx code-rewind ~/code ~/work      # 여러 폴더를 한 번에
+npx code-rewind                    # GitHub에서의 나의 공개 커밋
+npx code-rewind --github octocat   # 다른 사람의 한 해
+npx code-rewind --local            # 대신 로컬 저장소: 현재 저장소, 또는 현재 폴더 아래의 모든 저장소
+npx code-rewind ~/code ~/work      # 여러 로컬 폴더를 한 번에
 npx code-rewind --year 2025        # 다른 해
 npx code-rewind --author me@work.com --author me@home.com
 npx code-rewind --everyone         # 팀 전체의 한 해
-npx code-rewind --github octocat   # 누구든 GitHub 공개 커밋으로, 클론 없이
 npx code-rewind --card card.svg    # README용 SVG 카드도 함께 만들기
 npx code-rewind --lang ko          # 한국어
 ```
@@ -49,9 +49,10 @@ npx code-rewind --lang ko          # 한국어
 | 옵션 | 설명 |
 |---|---|
 | `-y, --year <연도>` | 결산할 연도. 기본값은 올해(1월에는 작년). |
-| `-a, --author <텍스트>` | 작성자 이름이나 이메일에 이 텍스트가 들어간 커밋을 셉니다. 여러 번 쓸 수 있어요. 기본값은 `git config`의 `user.email`과 `user.name`. |
+| `-a, --author <텍스트>` | 로컬 전용. 작성자 이름이나 이메일에 이 텍스트가 들어간 커밋을 셉니다. 여러 번 쓸 수 있어요. 기본값은 `git config`의 `user.email`과 `user.name`. |
 | `--everyone` | 모든 작성자를 셉니다. 팀이나 프로젝트 리포트용. |
-| `--github <사용자>` | 로컬 폴더 대신 GitHub 사용자의 공개 커밋을 셉니다. `GITHUB_TOKEN`을 설정하면 요청 한도가 늘어나요. |
+| `--github <사용자>` | 누구의 GitHub 한 해를 볼지. 기본값은 나. `GITHUB_TOKEN`을 설정하거나 GitHub CLI에 로그인하면 요청 한도가 늘어나요. |
+| `--local` | GitHub 대신 로컬 저장소를 읽어요. 폴더나 `--author`, `--everyone`을 주어도 로컬을 읽어요. |
 | `--card <파일>` | 한 해를 담은 작은 SVG 카드도 만들어요. |
 | `--name <이름>` | 리포트에 표시할 이름. |
 | `-d, --depth <n>` | 폴더 안에서 저장소를 찾을 깊이. 기본값 3. |
@@ -104,9 +105,11 @@ Actions 탭에서 한 번 실행한 다음, README에 카드를 넣으세요:
 
 ## 개인정보
 
-모든 계산은 내 컴퓨터에서 이루어집니다. code-rewind는 `git log`와, `--no-ai`를 붙이지 않았다면 AI 코딩 도구(Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode, Aider)가 원래 로컬에 남기는 세션 로그만 읽어요. 그 로그에서는 합계만 가져오고, 프롬프트 내용, 파일 내용, 프로젝트 경로는 읽지 않아요. 영상은 브라우저 안에서 녹화되고 밖으로 나가지 않아요.
+기본적으로 code-rewind는 GitHub API에 나의 공개 커밋을 묻고, 줄 수와 언어를 세기 위해 커밋이 가장 많은 저장소들을 임시 폴더에 얕게 클론해요. 비공개 커밋을 볼 수 있어도 공개 커밋만 셉니다. GitHub 말고는 아무 데도 연결하지 않고, 아무것도 업로드하지 않아요.
 
-인터넷을 쓰는 건 `--github` 모드뿐이에요. GitHub API에 그 사용자의 공개 커밋을 묻고, 커밋이 가장 많은 저장소들을 임시 폴더에 얕게 클론해요. 그 밖에는 아무 데도 보내지 않아요. 리포트는 하나의 HTML 파일이고, 외부 폰트, 스크립트, 분석 도구를 전혀 불러오지 않아요.
+`--local`(또는 폴더)을 쓰면 인터넷을 전혀 쓰지 않고 내 컴퓨터의 `git log`만 읽어요. 비공개 작업도 셀 수 있어요.
+
+어느 쪽이든 `--no-ai`를 붙이지 않았다면 AI 코딩 도구(Claude Code, Codex, Gemini CLI, Qwen Code, OpenCode, Aider)가 원래 로컬에 남기는 세션 로그도 읽어요. 그 로그에서는 합계만 가져오고, 프롬프트 내용, 파일 내용, 프로젝트 경로는 읽지 않아요. 영상은 브라우저 안에서 녹화되고 밖으로 나가지 않아요. 리포트는 하나의 HTML 파일이고, 외부 폰트, 스크립트, 분석 도구를 전혀 불러오지 않아요.
 
 리포트에 이메일 주소는 나오지 않지만, 커밋 메시지와 저장소 이름은 나와요. 포스터를 공유하기 전에 한번 확인해 주세요.
 
@@ -121,11 +124,15 @@ Actions 탭에서 한 번 실행한 다음, README에 카드를 넣으세요:
 
 ## 자주 묻는 질문
 
-**어떤 커밋이 내 것인지 알 수 없다고 나와요.** git에 `user.email`이 설정되어 있지 않은 경우예요. `--author`에 이름이나 이메일을 넣어 주세요. 오류 메시지에 가장 활발한 작성자 목록이 함께 나와요.
+**GitHub 사용자 이름을 못 찾아요.** `--github <사용자 이름>`을 붙이거나, `git config --global github.user <사용자 이름>`으로 한 번 저장해 두세요.
+
+**작업이 비공개 저장소나 회사 저장소에 있어요.** 그 저장소들이 있는 폴더에서 `--local`을 쓰세요(`npx code-rewind ~/code`).
+
+**`--local`에서 어떤 커밋이 내 것인지 알 수 없다고 나와요.** git에 `user.email`이 설정되어 있지 않은 경우예요. `--author`에 이름이나 이메일을 넣어 주세요. 오류 메시지에 가장 활발한 작성자 목록이 함께 나와요.
 
 **여러 이메일로 커밋했어요.** 이메일마다 `--author`를 하나씩 쓰세요.
 
-**빠진 커밋이 있어요.** 로컬에 있는 커밋만 셉니다. 먼저 `git fetch --all`을 실행하거나, 폴더를 더 지정해 보세요.
+**빠진 커밋이 있어요.** GitHub는 내 계정에 등록된 이메일로 만든 커밋만 연결하고, 검색은 기본 브랜치만 봐요. `--local`에서는 로컬에 있는 커밋만 셉니다. 먼저 `git fetch --all`을 실행하거나, 폴더를 더 지정해 보세요.
 
 **팀 리포트도 만들 수 있나요?** 팀 저장소에서 `npx code-rewind --everyone`을 실행하세요. 이 모드에서는 세션 로그를 읽지 않아요. 세션 로그는 지금 키보드 앞에 있는 한 사람의 기록이니까요.
 

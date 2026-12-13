@@ -78,3 +78,14 @@ test('renderCard draws a self-contained, escaped SVG in every language', async (
     assert.equal((svg.match(/<circle /g) ?? []).length, 365)
   }
 })
+
+test('chooseSource reads GitHub unless asked for local repositories', async () => {
+  const { chooseSource } = await import('../src/cli.js')
+  assert.equal(chooseSource({}, []), 'github')
+  assert.equal(chooseSource({ github: 'octocat' }, []), 'github')
+  assert.equal(chooseSource({ demo: true }, []), 'demo')
+  assert.equal(chooseSource({ local: true }, []), 'local')
+  assert.equal(chooseSource({}, ['~/code']), 'local')
+  assert.equal(chooseSource({ author: ['me'] }, []), 'local')
+  assert.equal(chooseSource({ everyone: true }, []), 'local')
+})

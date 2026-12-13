@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { collectFromGitHub, GitHubError } from './github.js'
+import { collectFromGitHub, detectGitHubUser, findGitHubToken, GitHubError } from './github.js'
+import { createInterface } from 'node:readline/promises'
 import { collect, configuredIdentity, findRepos, gitAvailable, topAuthors } from './git.js'
 import { computeStats } from './stats.js'
 import { readAiUsage } from './ai.js'
@@ -22,18 +23,22 @@ const HELP = `
 code-rewind — your year in code, rewound.
 
 Usage
-  npx code-rewind [folders...] [options]
+  npx code-rewind [options]              your public year on GitHub
+  npx code-rewind --local [folders...]   your year in local repositories
 
-  With no folder, uses the repository you are in, or every repository
-  below the current folder.
+  By default code-rewind reads your public commits on GitHub. Your username
+  comes from \`git config github.user\` or the GitHub CLI, or is asked once.
+  Give folders, or --local for the current one, to read local repositories
+  instead (private work included, nothing goes online).
 
 Options
   -y, --year <year>      Year to look back on (default: this year; last year in January)
-      --github <user>    Look back on a GitHub user's public commits instead of
-                         local folders (set GITHUB_TOKEN for higher rate limits)
-  -a, --author <text>    Count commits whose author name or email contains <text>.
-                         Repeat for several identities. Default: your git user.email
-      --everyone         Count every author (a team or project report)
+      --github <user>    Whose GitHub year to show (default: yours). Set GITHUB_TOKEN,
+                         or sign in to the GitHub CLI, for higher rate limits
+      --local            Read local repositories instead of GitHub
+  -a, --author <text>    Local: count commits whose author name or email contains
+                         <text>. Repeat for several identities. Default: git user.email
+      --everyone         Local: count every author (a team or project report)
       --name <name>      Name shown on the report
   -d, --depth <n>        How deep to look for repositories in folders (default: 3)
   -o, --out <file>       Where to write the HTML report
@@ -48,7 +53,7 @@ Options
   -v, --version          Print the version
   -h, --help             Print this help
 
-Everything runs locally. Nothing is uploaded.
+Nothing is uploaded. --local never goes online.
 `
 
 /** @param {string[]} argv */
@@ -63,6 +68,7 @@ export async function main(argv = process.argv.slice(2)) {
         author: { type: 'string', short: 'a', multiple: true },
         everyone: { type: 'boolean' },
         github: { type: 'string' },
+        local: { type: 'boolean' },
         name: { type: 'string' },
         depth: { type: 'string', short: 'd' },
         out: { type: 'string', short: 'o' },
@@ -117,7 +123,8 @@ export async function main(argv = process.argv.slice(2)) {
   /** @type {any} */ let ai = {}
 
   /** @type {string[]} */ const notes = []
-  if (o.github && positionals.length) {
+  const source = chooseSource(o, positionals)
+  if (o.github && source === 'local') {
     err(t.tGhWithPaths)
     return 2
   }
@@ -128,25 +135,36 @@ export async function main(argv = process.argv.slice(2)) {
     mode = 'me'
     repoCount = 5
     ai = o['no-ai'] ? ai : demoAi()
-  } else if (o.github) {
+  } else if (source === 'github') {
     if (!(await gitAvailable())) {
       err('git was not found. Install git and try again: https://git-scm.com/downloads')
       return 1
     }
     const interactive = process.stderr.isTTY && !o.json
+    const token = await findGitHubToken()
+    // No --github: this is your own year, so your AI tools' logs belong in it too.
+    const self = !o.github
+    let login = o.github ?? (await detectGitHubUser(token))
+    if (!login && process.stdin.isTTY && process.stderr.isTTY) login = await ask(t.tGhAsk)
+    if (!login) {
+      err(t.tGhUnknown)
+      err(p.dim(t.tGhUnknownHint))
+      return 1
+    }
     let gh
     try {
-      gh = await collectFromGitHub(o.github, year, {
+      gh = await collectFromGitHub(login, year, {
+        token,
         onProgress: ({ step, done, total }) => {
           if (!interactive) return
-          const label = step === 'search' ? fill(t.tGhSearching, { user: o.github }) : t.tGhCloning
+          const label = step === 'search' ? fill(t.tGhSearching, { user: login }) : t.tGhCloning
           process.stderr.write(`\r\x1b[K${p.dim(`  ${label} ${done}/${total}`)}`)
         },
       })
     } catch (e) {
       if (interactive) process.stderr.write('\r\x1b[K')
       if (!(e instanceof GitHubError)) throw e
-      err(e.kind === 'not-found' ? fill(t.tGhNoUser, { user: o.github }) : e.kind === 'rate-limit' ? t.tGhRateLimit : fill(t.tGhNetwork, { error: e.message }))
+      err(e.kind === 'not-found' ? fill(t.tGhNoUser, { user: login }) : e.kind === 'rate-limit' ? t.tGhRateLimit : fill(t.tGhNetwork, { error: e.message }))
       return 1
     }
     if (interactive) process.stderr.write('\r\x1b[K')
@@ -160,7 +178,8 @@ export async function main(argv = process.argv.slice(2)) {
     }
     if (gh.truncated) notes.push(fill(t.tGhTruncated, { total: nf(gh.found) }))
     if (gh.cloned < gh.repoCount) notes.push(fill(t.tGhPartial, { cloned: gh.cloned, repos: gh.repoCount }))
-    // Local session logs belong to whoever is at this keyboard, not necessarily this GitHub user.
+    // Local session logs belong to whoever is at this keyboard: only for your own year.
+    if (self && !o['no-ai']) ai = await readAiUsage(year)
   } else {
     if (!(await gitAvailable())) {
       err('git was not found. Install git and try again: https://git-scm.com/downloads')
@@ -240,6 +259,31 @@ export async function main(argv = process.argv.slice(2)) {
   for (const n of notes) err(p.dim(n))
   process.stdout.write(renderSummary(stats, { lang, level: colorSupport(process.stdout), reportPath, opened }) + '\n')
   return 0
+}
+
+/**
+ * Where the commits come from. GitHub unless asked for local repositories,
+ * which folders, --local, --author and --everyone all do.
+ * @param {{ demo?: boolean, local?: boolean, github?: string, author?: string[], everyone?: boolean }} o
+ * @param {string[]} positionals
+ * @returns {'demo' | 'github' | 'local'}
+ */
+export function chooseSource(o, positionals) {
+  if (o.demo) return 'demo'
+  if (o.local || positionals.length || o.author?.length || o.everyone) return 'local'
+  return 'github'
+}
+
+/** @param {string} question */
+async function ask(question) {
+  const rl = createInterface({ input: process.stdin, output: process.stderr })
+  try {
+    return (await rl.question(question)).trim().replace(/^@/, '')
+  } catch {
+    return ''
+  } finally {
+    rl.close()
+  }
 }
 
 /** @param {import('./git.js').Commit[]} commits */

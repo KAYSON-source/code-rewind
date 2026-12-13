@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- `npx code-rewind` now reads your public year on GitHub by default. Your username comes from `git config github.user` or the GitHub CLI, or is asked once; the GitHub CLI's sign-in also raises the rate limit.
+- `--local` reads local repositories instead, as before. Giving folders, `--author` or `--everyone` does the same.
+- GitHub mode counts public commits only, even with a token that could see private ones.
+- Your AI tools' local session logs are read for your own GitHub year too (not for `--github someone-else`).
+
 ## 0.3.0
 
 - Make your own video: the report records a 25-second vertical video of your year in the browser (MP4 where supported, WebM otherwise), ready for Reels, Shorts, Stories, TikTok or Douyin.

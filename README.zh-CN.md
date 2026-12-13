@@ -4,8 +4,7 @@
 
 **把你这一年的代码，重新播放一遍。**
 
-一条命令，把 git 提交历史变成可以翻页浏览的年度报告，外加一张能直接分享的海报。
-全部在本地运行，不上传任何数据。
+一条命令，把你在 GitHub 上的这一年变成可以翻页浏览的年度报告，外加能直接分享的海报和视频。
 
 **[在线体验 demo](https://kayson-source.github.io/code-rewind/)** · [English](README.md) · [한국어](README.ko.md)
 
@@ -19,7 +18,7 @@
 npx code-rewind
 ```
 
-在某个仓库里运行，或者在放了很多仓库的文件夹（比如 `~/code`）里运行，浏览器就会打开你的年度报告。
+它会自动识别你的 GitHub 用户名（来自 GitHub CLI 或 `git config github.user`，识别不到就问你一次），读取你今年的公开提交，然后在浏览器里打开你的年度报告。
 
 想先看看效果？打开[在线 demo](https://kayson-source.github.io/code-rewind/)，或者运行 `npx code-rewind --demo`，会展示一位虚构开发者的一年。
 
@@ -36,12 +35,13 @@ npx code-rewind
 ## 用法
 
 ```bash
-npx code-rewind                    # 当前仓库，或当前目录下的所有仓库
-npx code-rewind ~/code ~/work      # 同时统计多个文件夹
+npx code-rewind                    # 你在 GitHub 上的公开提交
+npx code-rewind --github octocat   # 看别人的
+npx code-rewind --local            # 改读本地仓库：当前仓库，或当前目录下的所有仓库
+npx code-rewind ~/code ~/work      # 同时统计多个本地文件夹
 npx code-rewind --year 2025        # 换一年
 npx code-rewind --author me@work.com --author me@home.com
 npx code-rewind --everyone         # 统计整个团队
-npx code-rewind --github octocat   # 任何人在 GitHub 上的公开提交，不用先克隆
 npx code-rewind --card card.svg    # 额外生成一张 SVG 卡片，可以放进 README
 npx code-rewind --lang en          # English
 ```
@@ -49,9 +49,10 @@ npx code-rewind --lang en          # English
 | 参数 | 作用 |
 |---|---|
 | `-y, --year <年份>` | 统计哪一年。默认今年（1 月份默认去年）。 |
-| `-a, --author <文本>` | 统计作者名或邮箱包含该文本的提交，可重复使用。默认使用 `git config` 里的 `user.email` 和 `user.name`。 |
+| `-a, --author <文本>` | 仅本地模式。统计作者名或邮箱包含该文本的提交，可重复使用。默认使用 `git config` 里的 `user.email` 和 `user.name`。 |
 | `--everyone` | 统计所有作者，适合做团队或项目报告。 |
-| `--github <用户名>` | 统计某个 GitHub 用户的公开提交，而不是本地文件夹。设置 `GITHUB_TOKEN` 可以放宽请求次数限制。 |
+| `--github <用户名>` | 看谁的 GitHub 年度回放，默认是你自己。设置 `GITHUB_TOKEN` 或登录 GitHub CLI 可以放宽请求次数限制。 |
+| `--local` | 改读本地仓库，不读 GitHub。指定文件夹、`--author` 或 `--everyone` 时也会读本地。 |
 | `--card <文件>` | 额外生成一张年度 SVG 卡片。 |
 | `--name <名字>` | 报告上显示的名字。 |
 | `-d, --depth <n>` | 在文件夹里向下查找仓库的层数，默认 3。 |
@@ -104,9 +105,11 @@ jobs:
 
 ## 隐私
 
-所有计算都在你的电脑上完成。code-rewind 只读取 `git log`，以及（除非加了 `--no-ai`）AI 编程工具本来就保存在本地的会话日志（Claude Code、Codex、Gemini CLI、Qwen Code、OpenCode 和 Aider），并且只保留总数：不会读取指令内容、文件内容或项目路径。视频在你的浏览器里录制，不会离开你的电脑。
+默认情况下，code-rewind 会向 GitHub API 查询你的公开提交，并把提交最多的几个仓库浅克隆到系统临时目录，用来统计行数和语言。即使能看到私有仓库，也只统计公开提交。除了 GitHub 不会连接任何地方，也不会上传任何数据。
 
-只有 `--github` 模式需要联网：它向 GitHub API 查询该用户的公开提交，并把提交最多的几个仓库浅克隆到系统临时目录。除此之外不会向任何地方发送数据。生成的报告是一个独立的 HTML 文件，不加载任何外部字体、脚本或统计代码。
+加上 `--local`（或者指定文件夹）时完全不联网，只读取你电脑上的 `git log`，私有项目也能统计。
+
+两种模式下，除非加了 `--no-ai`，都会读取 AI 编程工具本来就保存在本地的会话日志（Claude Code、Codex、Gemini CLI、Qwen Code、OpenCode 和 Aider），并且只保留总数：不会读取指令内容、文件内容或项目路径。视频在你的浏览器里录制，不会离开你的电脑。生成的报告是一个独立的 HTML 文件，不加载任何外部字体、脚本或统计代码。
 
 报告里不会出现你的邮箱，但会出现提交信息和仓库名，分享海报前请看一眼。
 
@@ -121,11 +124,15 @@ jobs:
 
 ## 常见问题
 
-**提示无法判断哪些提交是我的。** 说明 git 没有配置 `user.email`。用 `--author` 加上你的名字或邮箱即可，报错信息里会列出最活跃的几位作者供你选择。
+**识别不到我的 GitHub 用户名。** 加上 `--github <用户名>`，或者用 `git config --global github.user <用户名>` 保存一次。
+
+**我的代码都在私有仓库或公司的仓库里。** 用 `--local`，在放这些仓库的文件夹里运行（`npx code-rewind ~/code`）。
+
+**用 `--local` 时提示无法判断哪些提交是我的。** 说明 git 没有配置 `user.email`。用 `--author` 加上你的名字或邮箱即可，报错信息里会列出最活跃的几位作者供你选择。
 
 **我用过好几个邮箱提交。** 每个邮箱写一个 `--author`。
 
-**有些提交没统计到。** 只统计本地已有的提交。先运行 `git fetch --all`，或者多指定几个文件夹。
+**有些提交没统计到。** GitHub 只认用你账号绑定邮箱提交的 commit，而且它的搜索只覆盖默认分支。用 `--local` 时只统计本地已有的提交：先运行 `git fetch --all`，或者多指定几个文件夹。
 
 ## 参与贡献
 
