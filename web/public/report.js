@@ -1,17 +1,17 @@
-/* code-rewind report: story slides, an overview page, and a downloadable poster.
-   Plain browser JavaScript; all data comes from window.REWIND. */
-;(() => {
-  'use strict'
+import { activityWindow, series, terrain, drawSignal, sweep, motion } from './signal.js'
+import {createVideo} from './video.js'
 
-  const R = window.REWIND
-  const S = R.stats
-  // A shared demo page follows the visitor's browser language.
-  const LANGS = Object.keys(R.strings)
-  const browserLang = (navigator.language || '').slice(0, 2).toLowerCase()
-  let lang = R.autoLang && LANGS.includes(browserLang) ? browserLang : R.lang
-  let t = R.strings[lang]
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
+export function mountReport(R, onHome) {
+  const S=R.stats
+  const days = series(S)
+  const model = terrain(activityWindow(days))
+  const zoomed = model.data.length !== days.length
+  const axis = () => [fmtDay(model.data[0].day), fmtDay(model.data.at(-1).day)]
+  const controls=new AbortController()
+  const {signal}=controls
+  const listen=(target,event,fn,opts={})=>target.addEventListener(event,fn,{...opts,signal})
+  let lang=R.lang
+  let t=R.strings[lang]
   const story = document.getElementById('story')
   const slidesEl = story.querySelector('.slides')
   const ticksEl = story.querySelector('.ticks')
@@ -34,23 +34,27 @@
   const persona = (key) => t.personas[key] || t.personas.builder
   const titleText = () => (S.mode === 'everyone' ? fill(t.title, { year: S.year }) : fill(t.titleFor, { who: S.who, year: S.year }))
 
-  /** Overprinted text. `count` makes the number tick up when its slide opens. */
+  /** Display text. `count` makes the number tick up when its slide opens. */
   const print = (text, cls = '', count) =>
-    `<span class="print big ${cls}" data-text="${esc(text)}"${count != null ? ` data-count="${count}"` : ''}>${esc(text)}</span>`
+    `<span class="print big ${cls}" data-text="${esc(text)}"${count != null ? ` data-count="${count}" style="--digits:${text.length}"` : ''}>${esc(text)}</span>`
 
   // ---------- charts (SVG strings) ----------
 
-  const BLUE = '#2a46e8'
-  const PINK = '#ff3d9a'
-  const FAINT = '#c3c9d8'
+  const ORANGE = '#ff6821'
+  const PEACH = '#ffc798'
+  const FAINT = '#424242'
 
   function calendarSvg() {
-    const start = Date.UTC(S.year, 0, 1)
+    return `<div class="annual">${calendarPart(false)}</div><div class="halves">${calendarPart(true,0)}${calendarPart(true,6)}</div>`
+  }
+
+  function calendarPart(half,month=0) {
+    const start = Date.UTC(S.year, month, 1)
     const first = new Date(start).getUTCDay()
-    const days = S.totals.daysInYear
+    const days = half ? (Date.UTC(S.year,month+6,1)-start)/86400000 : S.totals.daysInYear
     const weeks = Math.ceil((days + first) / 7)
     const cell = 14
-    const left = 30
+    const left = 34
     const top = 20
     const max = Math.max(1, ...Object.values(S.daily))
     let dots = ''
@@ -73,7 +77,7 @@
         continue
       }
       const r = 2.3 + 4.4 * Math.sqrt(n / max)
-      const color = n === max ? PINK : BLUE
+      const color = n === max ? PEACH : ORANGE
       dots += `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(2)}" fill="${color}"><title>${esc(fmtDay(day))}: ${n}</title></circle>`
     }
     const labels = [1, 3, 5].map((d) => `<text class="axis" x="0" y="${top + d * cell + cell / 2 + 4}">${esc(t.weekdaysShort[d])}</text>`).join('')
@@ -95,7 +99,7 @@
       const y1 = c + Math.sin(a) * inner
       const x2 = c + Math.cos(a) * (inner + l)
       const y2 = c + Math.sin(a) * (inner + l)
-      const color = h === S.peakHour ? PINK : S.byHour[h] ? BLUE : FAINT
+      const color = h === S.peakHour ? PEACH : S.byHour[h] ? ORANGE : FAINT
       bars += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="9"><title>${clock(h)}: ${S.byHour[h]}</title></line>`
     }
     const marks = [0, 6, 12, 18]
@@ -117,7 +121,7 @@
     values.forEach((v, i) => {
       const h = Math.max(v ? 3 : 1, (v / max) * height)
       const x = i * (bw + gap)
-      out += `<rect x="${x}" y="${height - h}" width="${bw}" height="${h}" fill="${i === highlight && v ? PINK : v ? BLUE : FAINT}"><title>${esc(labels[i])}: ${v}</title></rect>`
+      out += `<rect x="${x}" y="${height - h}" width="${bw}" height="${h}" fill="${i === highlight && v ? PEACH : v ? ORANGE : FAINT}"><title>${esc(labels[i])}: ${v}</title></rect>`
       out += `<text class="axis" text-anchor="middle" x="${x + bw / 2}" y="${height + 18}">${esc(labels[i])}</text>`
     })
     return `<svg viewBox="0 -4 ${w} ${height + 26}" role="img" aria-label="${esc(label)}">${out}</svg>`
@@ -186,14 +190,31 @@
     const T = S.totals
     const list = []
 
+    const activity = {en:'Daily commits', ko:'일별 커밋 수', zh:'每日提交次数'}[lang]
+    const dates = () => `<div class="dates"><span>${axis()[0]}</span><span>${axis()[1]}</span></div>`
+    // Daily volume and the longest streak share a single time scale.
+    function track(streak) {
+      const max = Math.max(...model.data.map(d => d.n))
+      const step = 1000 / model.data.length
+      const bars = model.data.map(({day,n}, i) => {
+        const lit = streak ? day >= S.streak.start && day <= S.streak.end : n > 0
+        const h = streak ? (lit ? 78 : n ? 26 : 5) : 4 + 122 * n / max
+        const y = streak ? 65 - h / 2 : 128 - h
+        return `<path d="M${(i+.5)*step} ${y}v${h}" stroke="${lit ? ORANGE : n ? '#aaa' : FAINT}"/>`
+      }).join('')
+      return `<div class="track"><svg viewBox="0 0 1000 130" preserveAspectRatio="none" stroke-width="${Math.min(step*.58,9)}" role="img" aria-label="${esc(streak ? t.streakLead : activity)}">${bars}</svg>${dates()}</div>`
+    }
     list.push(() => `
-      ${print(titleText(), 'word')}
+      <p class="lead handle">@${esc(S.who)}</p>
+      ${print(fill(t.title,{year:S.year}), 'word')}
+      <div class="personal"><canvas aria-label="${esc(activity)}" role="img"></canvas><output></output><input aria-label="${esc(activity)}" type="range" min="0" max="${model.data.length-1}" value="${model.peak}"></div>${zoomed ? dates() : ''}
       <p class="after">${esc(R.demo ? t.demoIntro : t.intro)}</p>`)
 
     list.push(() => `
       <p class="lead">${esc(S.mode === 'everyone' ? t.commitsLeadTeam : t.commitsLead)}</p>
       <div>${print(nf(T.commits), '', T.commits)}${lang==='en'?' ':''}<span class="unit">${esc(fill(t.commitsUnit, { n: T.commits }))}</span></div>
-      <p class="after">${esc(fill(T.repos > 1 ? t.commitsAcross : t.commitsAcrossOne, { repos: nf(T.repos), days: nf(T.activeDays), total: nf(T.daysElapsed || T.daysInYear) }))}</p>`)
+      <p class="after">${esc(fill(T.repos > 1 ? t.commitsAcross : t.commitsAcrossOne, { repos: nf(T.repos), days: nf(T.activeDays), total: nf(T.daysElapsed || T.daysInYear) }))}</p>
+      ${track(false)}`)
 
     const total = T.additions + T.deletions
     if (R.demo) list.push(() => {
@@ -203,7 +224,7 @@
       <p class="lead">${esc(t.linesLead)}</p>
       <div>${print(nf(total), '', total)}${lang==='en'?' ':''}<span class="unit">${esc(t.linesUnit)}</span></div>
       <div class="chart"><svg viewBox="0 0 1000 26" preserveAspectRatio="none" style="height:26px" aria-hidden="true">
-        <rect x="0" y="0" width="${share * 10}" height="26" fill="${BLUE}"/><rect x="${share * 10}" y="0" width="${1000 - share * 10}" height="26" fill="${PINK}"/></svg>
+        <rect x="0" y="0" width="${share * 10}" height="26" fill="${ORANGE}"/><rect x="${share * 10}" y="0" width="${1000 - share * 10}" height="26" fill="${PEACH}"/></svg>
         <div class="split" style="justify-content:space-between;margin-top:.5rem"><span>+${nf(T.additions)} ${esc(t.linesAdded)}</span><span>−${nf(T.deletions)} ${esc(t.linesDeleted)}</span></div>
       </div>
       <p class="after">${esc(quip)} ${esc(fill(t.linesFiles, { files: nf(T.files) }))}</p>`
@@ -222,12 +243,13 @@
       <p class="lead">${esc(t.streakLead)}</p>
       <div>${print(nf(S.streak.days), '', S.streak.days)}${lang==='en'?' ':''}<span class="unit">${esc(fill(t.streakUnit, { n: S.streak.days }))}</span></div>
       <p class="after">${esc(range)}</p>
+      ${track(true)}
       ${gap ? `<p class="after">${esc(gap)}</p>` : ''}`)
 
     list.push(() => {
       const ln = S.latestNight
       return `
-      <div class="split" style="align-items:center">
+      <div class="split clock-layout">
         <div>
           <p class="lead">${esc(t.clockLead)}</p>
           ${print(clock(S.peakHour), 'medium')}
@@ -285,6 +307,7 @@
       const [name, desc] = persona(S.persona.primary)
       const others = S.persona.badges.filter((b) => b !== S.persona.primary)
       return `
+      <canvas class="orbit" aria-hidden="true"></canvas>
       <p class="lead">${esc(t.personaLead)}</p>
       <div><span class="sticker">${esc(name)}</span></div>
       <p class="after" style="margin-top:2rem">${esc(desc)}</p>
@@ -320,39 +343,109 @@
     slides = buildSlides()
     slidesEl.innerHTML = slides.map((fn, i) => `<article class="slide" aria-roledescription="${lang==='ko'?'슬라이드':'slide'}"  aria-label="${i + 1} / ${slides.length}"><div class="slide-inner">${fn()}</div></article>`).join('')
     ticksEl.innerHTML = slides.map(() => '<li></li>').join('')
-    story.querySelector('.langs').innerHTML = langButtons()
-    story.querySelector('.story-tools [data-action="skip"]').textContent = t.skip
+
+    story.querySelector('[data-action="skip"]').textContent = t.skip
     story.querySelector('[data-action="prev"]').textContent = t.prev
     story.querySelector('.hint').textContent = t.tapHint
     show(Math.min(current, slides.length - 1), true)
   }
 
   function show(i, instant) {
-    current = Math.max(0, Math.min(slides.length - 1, i))
-    const all = slidesEl.children
-    for (let k = 0; k < all.length; k++) all[k].classList.toggle('active', k === current)
-    ;[...ticksEl.children].forEach((li, k) => {
-      li.className = k < current ? 'done' : k === current ? 'now' : ''
+    const old=current
+    current=Math.max(0,Math.min(slides.length-1,i))
+    if (!instant && current===old) return
+    const direction=current>=old?1:-1
+    const all=slidesEl.children
+    const slide=all[current]
+    for (const el of all) {
+      el.getAnimations().forEach(a=>a.cancel())
+      el.classList.toggle('active',el===slide)
+      el.inert=el!==slide
+    }
+    const fmt=n=>String(n).padStart(2,'0')
+    document.getElementById('counter').textContent=fmt(current+1)+' / '+fmt(slides.length)
+    ;[...ticksEl.children].forEach((li,k)=>{
+      li.className=k<current?'done':k===current?'now':''
+      li.innerHTML=`<button data-action="jump" data-index="${k}" aria-label="${k+1} / ${slides.length}" ${k===current?'aria-current="step"':''}></button>`
     })
-    story.querySelector('[data-action="prev"]').disabled = current === 0
-    const next = story.querySelector('[data-action="next"]')
-    next.textContent = current === slides.length - 1 ? t.seeAll : t.next
-    const slide = all[current]
-    slide.scrollTop = 0
-    if (!instant) countUp(slide)
-    const canvas = slide.querySelector('canvas')
-    if (canvas) drawPoster(canvas)
+    story.querySelector('[data-action="prev"]').disabled=current===0
+    story.querySelector('[data-action="next"]').textContent=current===slides.length-1?t.seeAll:t.next
+    slide.scrollTop=0
+    paintSlide(slide)
+    if(instant||motion.matches)return
+    if(current!==old) {
+      sweep(direction<0)
+      all[old].animate([
+        {visibility:'visible',opacity:1,transform:'none'},
+        {visibility:'visible',opacity:0,transform:`translateX(${-direction*10}%) scale(.89)`,filter:'blur(9px)'}
+      ],{duration:320,easing:'ease-in'})
+    }
+    slide.animate([
+      {opacity:0,transform:`translateX(${direction*15}%) scale(1.05)`,filter:'blur(10px)'},
+      {opacity:1,transform:'none',filter:'blur(0)'}
+    ],{duration:520,delay:current!==old?165:0,fill:'backwards',easing:'cubic-bezier(.16,.8,.24,1)'})
+    countUp(slide)
   }
 
+  function paintSlide(slide){
+    const canvas=slide?.querySelector('canvas')
+    if(!canvas)return
+    if(canvas.closest('.poster-wrap'))return drawPoster(canvas)
+    const w=canvas.clientWidth,h=canvas.clientHeight
+    if(!w||!h)return
+    const ctx=canvas.getContext('2d')
+    canvas.width=w*2;canvas.height=h*2;ctx.scale(2,2)
+    if(canvas.classList.contains('orbit')){
+      const radius=Math.min(w,h)*.32
+      const seed=Object.keys(t.personas).indexOf(S.persona.primary)+1
+      ctx.translate(w/2,h/2)
+      ctx.globalCompositeOperation='lighter'
+      for(let j=0;j<88;j++){
+        ctx.beginPath()
+        const shift=j/87
+        for(let k=0;k<=320;k++){
+          const a=k*Math.PI/160
+          const d=model.profile[Math.floor(k/320*(model.profile.length-1))]
+          const r=radius*(.9+(.14+.08*d)*Math.sin((3+seed%6)*a+shift*5)+.18*Math.sin(2*a-shift*4)+.1*Math.cos(7*a+shift*3))
+          ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)
+        }
+        ctx.strokeStyle='rgba(255,'+(50+75*shift)+',10,'+(.13+.45*shift)+')'
+        ctx.lineWidth=.75;ctx.stroke()
+      }
+      return
+    }
+    const crest=drawSignal(ctx,w,h,model,68)
+    const slider=canvas.parentElement.querySelector('input')
+    const out=canvas.parentElement.querySelector('output')
+    slider.oninput=()=>{
+      const i=+slider.value,x=i/(model.data.length-1)
+      const {day,n}=model.data[i]
+      out.textContent=fmtDay(day)+' · '+nf(n)+' '+fill(t.posterUnit,{n})
+      out.style.left=100*x+'%'
+      out.style.bottom=(h-crest(x))+'px'
+      out.classList.toggle('right',x>.5)
+      slider.setAttribute('aria-valuetext',out.textContent)
+    }
+    slider.onpointermove=e=>{
+      if(e.pointerType==='mouse'){
+        slider.value=Math.round(e.offsetX/slider.clientWidth*(model.data.length-1))
+        slider.oninput()
+      }
+    }
+    slider.oninput()
+  }
+  const observer=new ResizeObserver(()=>paintSlide(slidesEl.querySelector('.active')))
+  observer.observe(slidesEl)
+
   function countUp(slide) {
-    if (reduced) return
     slide.querySelectorAll('[data-count]').forEach((node) => {
       const target = Number(node.dataset.count)
-      if (!target) return
+      if (!target || motion.matches) { node.textContent=nf(target); return }
       const t0 = performance.now()
-      const dur = 900
+      const dur = 780
       const step = (now) => {
-        const p = Math.min(1, (now - t0) / dur)
+        if(!slide.classList.contains("active")||signal.aborted)return
+        const p = Math.max(0, Math.min(1, (now - t0 - 165) / dur))
         const v = Math.round(target * (1 - Math.pow(1 - p, 3)))
         const s = nf(v)
         node.textContent = s
@@ -369,7 +462,8 @@
     document.body.style.overflow = 'hidden'
     current = at
     renderStory()
-    show(at)
+    countUp(slidesEl.children[current])
+    if(!motion.matches)story.animate([{opacity:0,transform:"scale(.93)"},{opacity:1,transform:"none"}],{duration:510,easing:"ease-out"})
     story.querySelector('[data-action="next"]').focus({ preventScroll: true })
     if (location.hash === '#overview') history.replaceState(null, '', location.pathname + location.search)
   }
@@ -379,30 +473,52 @@
     document.body.style.overflow = ''
     renderOverview()
     overview.hidden = false
+    sweep()
+    if(!motion.matches)overview.animate([{opacity:0,transform:"translateY(60px)"},{opacity:1,transform:"none"}],{duration:540,easing:"cubic-bezier(.18,.8,.2,1)"})
     window.scrollTo(0, 0)
     history.replaceState(null, '', '#overview')
     overview.querySelector('h1').focus({ preventScroll: true })
   }
 
-  /** One link per other language, each written in its own language. */
-  function langButtons() {
-    return LANGS.filter((l) => l !== lang)
-      .map((l) => `<button type="button" class="link" data-action="lang" data-lang="${l}" lang="${R.strings[l].locale}">${esc(R.strings[l].langName)}</button>`)
-      .join('')
-  }
-
   function switchLang(next) {
-    try { sessionStorage.setItem('rewindLang',next) } catch {}
     lang = next
-    document.querySelector(".home").textContent=R.strings[next].home
     t = R.strings[lang]
     document.documentElement.lang = t.locale
     document.title = titleText()
     if (!story.hidden) renderStory()
     if (!overview.hidden) renderOverview()
+    const surface = story.hidden ? overview : slidesEl
+    if (!motion.matches) surface.animate([{opacity:.25,transform:'translateY(8px)'},{opacity:1,transform:'none'}], {duration:300,easing:'ease-out'})
   }
 
-  document.addEventListener('click', (e) => {
+  listen(document.getElementById('language'),'change',e=>switchLang(e.target.value))
+  listen(document.querySelector('.brand'),'click',e=>{
+    if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+    e.preventDefault()
+    controls.abort()
+    observer.disconnect()
+    story.hidden=overview.hidden=true
+    slidesEl.replaceChildren()
+    overview.replaceChildren()
+    document.body.style.overflow=''
+    history.replaceState(null,'',location.pathname+location.search)
+    document.title='Code Rewind'
+    window.scrollTo(0,0)
+    sweep(true)
+    onHome()
+  })
+  let swipe=null
+  listen(slidesEl,'touchstart',e=>{
+    swipe=e.touches.length===1&&!e.target.closest('input,button')?e.touches[0]:null
+  },{passive:true})
+  listen(slidesEl,'touchend',e=>{
+    if(!swipe)return
+    const dx=e.changedTouches[0].clientX-swipe.clientX
+    const dy=e.changedTouches[0].clientY-swipe.clientY
+    swipe=null
+    if(Math.abs(dx)>52&&Math.abs(dx)>Math.abs(dy)*1.6) show(current-Math.sign(dx))
+  },{passive:true})
+  listen(document,'click', (e) => {
     const btn = e.target.closest('[data-action]')
     if (btn) {
       const a = btn.dataset.action
@@ -410,21 +526,23 @@
       else if (a === 'prev') show(current - 1)
       else if (a === 'skip') openOverview()
       else if (a === 'replay') openStory(0)
-      else if (a === 'lang') switchLang(btn.dataset.lang)
+      else if (a === 'jump') show(+btn.dataset.index)
+      else if (a === 'poster') download()
       else if (a === 'download') download()
       else if (a === 'copy') copy(btn)
       else if (a === 'video') openVideo()
       return
     }
     // Tap anywhere on a slide: left third goes back, the rest goes forward.
-    if (!story.hidden && e.target.closest('.slides') && !e.target.closest('a, button, canvas, .rows, svg') && !window.getSelection().toString()) {
+    if (!story.hidden && e.target.closest('.slides') && !e.target.closest('a, button, canvas, .rows, svg, input, select') && !window.getSelection().toString()) {
       const x = e.clientX / window.innerWidth
       if (x < 0.33) show(current - 1)
       else if (current < slides.length - 1) show(current + 1)
     }
   })
 
-  document.addEventListener('keydown', (e) => {
+  listen(document,'keydown', (e) => {
+    if(e.target.closest('input,select'))return
     if (story.hidden || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
     if (e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' ')) return
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
@@ -457,8 +575,8 @@
           <p class="lead" style="margin:0 0 .5rem">${esc(titleText())}</p>
           <h1 tabindex="-1">${print(t.overviewTitle, 'ov-title')}</h1>
         </div>
-        <div class="tools"><a class="link" href="./">${t.home}</a>
-          <span class="langs">${langButtons()}</span>
+        <div class="tools">
+          <button type="button" class="nav-btn" data-action="poster">${esc(t.download)}</button>
           ${videoButton('nav-btn')}
           <button type="button" class="nav-btn primary" data-action="replay">${esc(t.replay)}</button>
         </div>
@@ -466,11 +584,11 @@
 
       <div class="strip">
         ${stat(nf(T.commits), t.ovCommits)}
-        ${stat(R.demo ? nf(T.additions + T.deletions) : "—", t.ovLines)}
+        ${R.demo ? stat(nf(T.additions + T.deletions), t.ovLines) : ''}
         ${stat(nf(T.activeDays), t.ovActive)}
         ${stat(`${nf(S.streak.days)}${lang==='ko'?'':' '}${fill(t.daysUnit, { n: S.streak.days })}`, t.ovStreak)}
         ${stat(nf(T.repos), t.ovRepos)}
-        ${stat(R.demo ? nf(T.files) : "—", t.ovFiles)}
+        ${R.demo ? stat(nf(T.files), t.ovFiles) : ''}
       </div>
 
       <div class="grid">
@@ -483,7 +601,7 @@
         <section class="block third"><h2>${esc(t.tPersona)}</h2><span class="sticker" style="font-size:2.6rem">${esc(pname)}</span><p style="margin-top:1.25rem">${esc(pdesc)}</p>
           ${S.persona.badges.length > 1 ? `<ul class="badges">${S.persona.badges.filter((b) => b !== S.persona.primary).map((b) => `<li>${esc(persona(b)[0])}</li>`).join('')}</ul>` : ''}</section>
 
-        <section class="block wide"><h2>${esc(t.ovMonths)}</h2>${barsSvg(S.byMonth, t.months, { label: t.ovMonths, height: 150, bw: 88 })}</section>
+        <section class="block wide"><h2>${esc(t.ovMonths)}</h2>${barsSvg(S.byMonth, t.months, { label: t.ovMonths, height: 117, bw: 36 })}</section>
 
         ${S.languages.length ? `<section class="block"><h2>${esc(t.ovLangs)}</h2>${langRows(8)}</section>` : ''}
         ${S.repos.length ? `<section class="block"><h2>${esc(t.ovRepoList)}</h2>${rows(S.repos.map((r) => ({ name: r.name, value: r.commits })))}</section>` : ''}
@@ -505,162 +623,49 @@
 
         ${hasAi() ? `<section class="block wide"><h2>${esc(lang==='zh'?t.aiLead:t.ovAi)}</h2>${aiCards()}</section>` : ''}
       </div>
-      <p class="foot">${R.demo ? "" : esc(t.intro)+"<br>"}${esc(fill(t.footer, { version: R.version }))}</p>`
+      <p class="foot">${esc(R.demo?t.demoIntro:t.intro)+'<br>'}${esc(fill(t.footer, { version: R.version }))}</p>`
   }
 
   // ---------- poster ----------
 
-  const DISPLAY = '"Avenir Next Condensed", "Bahnschrift Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", "PingFang SC", "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'
-  const TEXT = '"Avenir Next", "Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'
-  let grain = null
-
-  function grainLayer(w, h) {
-    if (grain) return grain
-    const c = document.createElement('canvas')
-    c.width = w
-    c.height = h
-    const g = c.getContext('2d')
-    const img = g.createImageData(w, h)
-    let seed = 7
-    for (let i = 0; i < img.data.length; i += 4) {
-      seed = (seed * 16807) % 2147483647
-      const v = seed / 2147483647
-      img.data[i] = 30
-      img.data[i + 1] = 40
-      img.data[i + 2] = 110
-      img.data[i + 3] = v > 0.5 ? (v - 0.5) * 40 : 0
-    }
-    g.putImageData(img, 0, 0)
-    grain = c
-    return c
-  }
-
-  /** Draw text twice, pink then blue, out of register. */
-  function overprint(ctx, text, x, y, offset) {
-    ctx.save()
-    ctx.globalCompositeOperation = 'multiply'
-    ctx.fillStyle = PINK
-    ctx.fillText(text, x + offset, y + offset * 0.7)
-    ctx.globalCompositeOperation = 'source-over'
-    ctx.fillStyle = BLUE
-    ctx.fillText(text, x, y)
-    ctx.restore()
-  }
-
-  function fitFont(ctx, text, weight, family, maxSize, maxWidth) {
-    let size = maxSize
-    ctx.font = `${weight} ${size}px ${family}`
-    while (size > 20 && ctx.measureText(text).width > maxWidth) {
-      size -= 4
-      ctx.font = `${weight} ${size}px ${family}`
-    }
-    return size
-  }
-
   function drawPoster(canvas) {
-    const ctx = canvas.getContext('2d')
-    const W = canvas.width
-    const H = canvas.height
-    const M = 84
-    const T = S.totals
-    ctx.clearRect(0, 0, W, H)
-    ctx.fillStyle = '#eceff3'
-    ctx.fillRect(0, 0, W, H)
-    ctx.textBaseline = 'alphabetic'
-
-    // Header
-    ctx.fillStyle = '#5b6492'
-    ctx.font = `600 28px ${TEXT}`
-    ctx.fillText('code-rewind', M, M + 10)
-    ctx.textAlign = 'right'
-    ctx.fillText(String(S.year), W - M, M + 10)
-    ctx.textAlign = 'left'
-
-    // Title
-    ctx.fillStyle = '#1b2a8f'
-    fitFont(ctx, titleText(), 700, DISPLAY, 64, W - 2 * M)
-    ctx.fillText(titleText(), M, M + 104)
-
-    // Giant commit count
-    const big = nf(T.commits)
-    const size = fitFont(ctx, big, 800, DISPLAY, 360, W - 2 * M - 20)
-    const baseline = M + 120 + size * 0.86
-    overprint(ctx, big, M - 6, baseline, size * 0.045)
-    ctx.fillStyle = PINK
-    ctx.font = `700 52px ${DISPLAY}`
-    ctx.fillText(fill(t.posterUnit, { n: T.commits }), M, baseline + 66)
-
-    // Halftone calendar
-    const top = baseline + 120
-    const start = Date.UTC(S.year, 0, 1)
-    const first = new Date(start).getUTCDay()
-    const weeks = Math.ceil((T.daysInYear + first) / 7)
-    const cell = (W - 2 * M) / weeks
-    const max = Math.max(1, ...Object.values(S.daily))
-    for (let i = 0; i < T.daysInYear; i++) {
-      const day = new Date(start + i * 86400000).toISOString().slice(0, 10)
-      const n = S.daily[day] || 0
-      const cx = M + Math.floor((i + first) / 7) * cell + cell / 2
-      const cy = top + ((i + first) % 7) * cell + cell / 2
-      ctx.beginPath()
-      ctx.fillStyle = !n ? FAINT : n === max ? PINK : BLUE
-      ctx.arc(cx, cy, n ? cell * (0.16 + 0.3 * Math.sqrt(n / max)) : cell * 0.1, 0, Math.PI * 2)
-      ctx.fill()
+    const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height
+    const T=S.totals
+    const white='#fafafa', muted='#aaa', orange='#ff631b'
+    const type=(text,x,y,size,color=white,weight=500,width=W-144)=>{
+      ctx.font=weight+' '+size+'px "Helvetica Neue",Arial,sans-serif'
+      ctx.fillStyle=color
+      ctx.fillText(text,x,y,width)
     }
-
-    // Two rows of four numbers
-    const statsTop = top + 7 * cell + 92
-    const cells = [
-      R.demo ? [nf(T.additions + T.deletions), t.ovLines] : [nf(T.repos),t.ovRepos],
-      [nf(T.activeDays), t.ovActive],
-      [fill(t.posterDays, { n: nf(S.streak.days) }), t.ovStreak],
-      [S.languages[0] ? S.languages[0].name : '—', t.tTopLang],
-      [clock(S.peakHour), t.tPeak],
-      [S.repos[0] ? S.repos[0].name : '—', t.repoLead],
-      [fmtDay(S.busiestDay.day) || '—', t.tBusiest],
-      S.ai.coAuthored ? [nf(S.ai.coAuthored), t.tAiCommits] : [R.demo ? nf(T.files) : '—', t.ovFiles],
-    ]
-    const colW = (W - 2 * M) / 4
-    cells.forEach(([v, k], i) => {
-      const x = M + (i % 4) * colW
-      const y = statsTop + Math.floor(i / 4) * 124
-      ctx.fillStyle = BLUE
-      fitFont(ctx, v, 800, DISPLAY, 60, colW - 22)
-      ctx.fillText(v, x, y)
-      ctx.fillStyle = '#5b6492'
-      fitFont(ctx, k, 500, TEXT, 23, colW - 22)
-      ctx.fillText(k, x, y + 36)
+    ctx.fillStyle='#030303';ctx.fillRect(0,0,W,H)
+    type('Code Rewind',72,92,35,white,700)
+    ctx.textAlign='right';type(String(S.year),W-72,92,35,muted);ctx.textAlign='left'
+    type('@'+S.who,72,210,49,orange,600)
+    type(nf(T.commits),62,457,262,white,800)
+    type(fill(t.posterUnit,{n:T.commits}),74,530,53,muted)
+    const terrainCanvas=document.createElement('canvas')
+    terrainCanvas.width=W;terrainCanvas.height=330
+    drawSignal(terrainCanvas.getContext('2d'),W,330,model,90)
+    ctx.drawImage(terrainCanvas,0,555)
+    if (zoomed) {
+      const [from, to] = axis()
+      type(from,72,932,29,muted)
+      ctx.textAlign='right'
+      type(to,W-72,932,29,muted)
+      ctx.textAlign='left'
+    } else {
+      for(let i=0;i<12;i++) type(String(i+1).padStart(2,'0'),36+i*90,932,22,muted)
+    }
+    ;[[nf(T.activeDays),t.ovActive],[nf(S.streak.days)+' '+fill(t.daysUnit,{n:S.streak.days}),t.ovStreak],[nf(T.repos),t.ovRepos],[clock(S.peakHour),t.tPeak]].forEach(([v,k],i)=>{
+      type(v,72+i*241,1045,58,white,700,220);type(k,72+i*241,1090,28,muted,500,215)
     })
-
-    // Persona sticker
-    const [pname] = persona(S.persona.primary)
-    ctx.save()
-    const py = H - M - 150
-    ctx.translate(M + 10, py)
-    ctx.rotate((-2.5 * Math.PI) / 180)
-    const psize = fitFont(ctx, pname, 800, DISPLAY, 76, W - 2 * M - 80)
-    const pw = ctx.measureText(pname).width + psize * 0.6
-    const ph = psize * 1.28
-    ctx.fillStyle = BLUE
-    ctx.fillRect(7, 7, pw, ph)
-    ctx.fillStyle = PINK
-    ctx.fillRect(0, 0, pw, ph)
-    ctx.fillStyle = '#eceff3'
-    ctx.fillText(pname, psize * 0.3, ph * 0.76)
-    ctx.restore()
-
-    ctx.fillStyle = '#1b2a8f'
-    ctx.font = `500 26px ${TEXT}`
-    ctx.fillText(persona(S.persona.primary)[1], M, H - M - 10)
-    ctx.fillStyle = '#5b6492'
-    ctx.textAlign = 'right'
-    ctx.font = `600 24px ${TEXT}`
-    ctx.fillText('npx code-rewind', W - M, H - M + 34)
-    ctx.textAlign = 'left'
-
-    ctx.globalCompositeOperation = 'multiply'
-    ctx.drawImage(grainLayer(W, H), 0, 0)
-    ctx.globalCompositeOperation = 'source-over'
+    type(persona(S.persona.primary)[0],72,1226,76,orange,700)
+    type(persona(S.persona.primary)[1],72,1290,30)
+    if(R.demo||R.partial){
+      ctx.textAlign='right'
+      type(R.demo?'DEMO':'PARTIAL',W-72,151,24,orange)
+      ctx.textAlign='left'
+    }
   }
 
   function download() {
@@ -704,7 +709,7 @@
 
   // ---------- video ----------
 
-  const canRecord = () => typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream && !!window.RewindVideo
+  const canRecord = () => typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream
 
   function videoButton(cls = 'link') {
     if (!canRecord()) return ''
@@ -734,7 +739,7 @@
     posterCanvas.width = 1080
     posterCanvas.height = 1350
     drawPoster(posterCanvas)
-    const video = window.RewindVideo(dlg.querySelector('canvas'), { stats: S, strings: { ...t, posterSub: '' }, poster: posterCanvas, title: titleText(), personal: true })
+    const video = createVideo(dlg.querySelector('canvas'), { stats: S, model, strings: t, poster: posterCanvas })
     video.render(1.6)
     const status = dlg.querySelector('.video-status')
     const bar = dlg.querySelector('.video-bar')
@@ -743,9 +748,11 @@
     status.textContent = type ? fill(t.videoHint, { s: Math.round(video.DURATION) }) : t.videoUnsupported
     if (!type) actions.querySelector('[data-v="start"]').remove()
     let url = ''
+    const recording=new AbortController()
     let closed = false
     const close = () => {
       closed = true
+      recording.abort()
       if (url) URL.revokeObjectURL(url)
       dlg.close()
       dlg.remove()
@@ -766,12 +773,14 @@
       let blob
       try {
         blob = await video.record({
+          signal:recording.signal,
           onProgress: (p) => {
             status.textContent = fill(t.videoRecording, { p: Math.round(p * 100) })
             fillBar.style.width = `${p * 100}%`
           },
         })
       } catch {
+        bar.hidden = true
         status.textContent = t.videoUnsupported
         return
       }
@@ -780,7 +789,7 @@
       if (url) URL.revokeObjectURL(url)
       url = URL.createObjectURL(blob)
       const ext = blob.type.includes('mp4') ? 'mp4' : 'webm'
-      status.textContent = fill(t.videoHint, { s: Math.round(video.DURATION) })
+      status.textContent = {en:'Your video is ready.', ko:'영상이 완성됐어요.', zh:'视频已生成。'}[lang]
       actions.insertAdjacentHTML('afterbegin', `<a class="nav-btn primary" href="${url}" download="code-rewind-${S.year}.${ext}">${esc(t.videoDownload)}</a><button type="button" class="nav-btn" data-v="start">${esc(t.videoAgain)}</button>`)
       actions.querySelector('a').focus()
     })
@@ -792,8 +801,16 @@
   // #overview, #poster and #slide-N open the report at that point (handy for sharing and screenshots).
   document.title = titleText()
   const hash = location.hash
+  try {
   if (hash === '#overview') openOverview()
   else if (hash === '#poster') openStory(buildSlides().length - 1)
   else if (/^#slide-\d+$/.test(hash)) openStory(Number(hash.slice(7)) - 1)
   else openStory(0)
-})()
+  } catch(err) {
+    controls.abort()
+    observer.disconnect()
+    story.hidden=overview.hidden=true
+    document.body.style.overflow=''
+    throw err
+  }
+}

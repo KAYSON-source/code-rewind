@@ -2,7 +2,8 @@ import {computeStats} from './stats.js'
 import {demoCommits,demoAi} from './demo.js'
 import {commitFromSearch,displayNames} from './github.js'
 import {STRINGS} from './i18n.js'
-import './video.js'
+import { initLandscape, motion, sweep } from './signal.js'
+import { mountReport } from './report.js'
 const $=id=>document.getElementById(id)
 const labels={
  zh:['首页','回放你的 GitHub 这一年','GitHub 用户名','年份','生成回放','查看演示','仅统计公开仓库默认分支的提交。无需登录。','正在读取公开提交','请检查 GitHub 用户名。','这一年没有找到公开提交，请换个年份。','GitHub 请求额度已用完，请稍后重试。','暂时无法连接 GitHub，请重试。','公开提交回放。网页版不含文件、行数和本地 AI 日志。','这是 Ada 的虚构年报。回到首页，输入 GitHub 用户名就能生成你的回放。','仅获取到部分提交，以下为不完整统计。'],
@@ -16,24 +17,29 @@ try {
 }catch{}
 if(!labels[lang])lang='en'
 for(let y=new Date().getFullYear();y>=2008;y--)$('year').add(new Option(y,y))
-for(let i=0;i<19*11;i++){
- const x=i%19,y=Math.floor(i/19),dot=document.createElement('i')
- dot.className=x===9||8-x%10> (5-Math.abs(y-5))*1.7?'off':x>9?'pink':''
- $('mark').append(dot)
+const headings={
+ zh:['你的代码年鉴','从每一次提交，回看你的这一年。','生成年报','查看示例','示例提交日历','语言'],
+ en:['Your year in code','Revisit your year on GitHub, commit by commit.','See my year','View demo','Sample commit history','Language'],
+ ko:['나의 코딩 연감','커밋으로 돌아보는 GitHub에서의 한 해','내 기록 보기','예시 보기','예시 커밋 기록','언어']
 }
 function translate(key){
  try{sessionStorage.setItem('rewindLang',key)}catch{}
- $('login').required=key==='zh'
  lang=key;L=labels[key];document.documentElement.lang=key
- $('subtitle').textContent=L[1]
+ const [title,sub,cta,demo,chart,language]=headings[key]
+ $('language').value=key
+ $('language-name').textContent=$('language').selectedOptions[0].text
+ $('language').ariaLabel=language
+ $('headline').textContent=title
+ $('subtitle').textContent=sub
  $('login').placeholder=L[2];$('login').ariaLabel=L[2];$('year').ariaLabel=L[3]
- $('go').textContent=L[4];$('demo').textContent=L[5];$('status').textContent=L[6]
- const nav=document.querySelector('#start nav');nav.replaceChildren()
- for(const k of Object.keys(labels))if(k!==key){
-  const b=document.createElement('button'); b.className='link';b.textContent=STRINGS[k].langName;b.onclick=()=>translate(k);nav.append(b)
- }
+ $('go').textContent=cta;$('demo').querySelector('span').textContent=demo
+ $('status').textContent=''
+ $('probe').ariaLabel=chart
+ $('login').title=L[6]
 }
 translate(lang)
+$('language').onchange=e=>translate(e.target.value)
+initLandscape()
 async function collect(who,year){
  const unique=new Map()
  let total=0,seen=0,partial=false
@@ -51,7 +57,7 @@ async function collect(who,year){
     if(c&&c.day.startsWith(year+'-'))unique.set(c.hash,c)
    }
    if(seen>=total||!data.items.length)break
-  }catch(err){if(!unique.size)throw err;partial=true;break}
+  }catch(err){if(!unique.size)throw typeof err==='number'?err:11;partial=true;break}
  }
  if(!unique.size)throw partial?11:9
  const commits=[...unique.values()].sort((a,b)=>a.ts-b.ts)
@@ -65,14 +71,18 @@ async function run(demo){
  if(!/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(who)){ $('status').textContent=L[8];return }
  busy=true
  const year=Number($('year').value)
- const lock=value=>document.querySelectorAll('#start button,input,select').forEach(el=>el.disabled=value)
+ const lock=value=>{
+  document.querySelectorAll('#start button,#start input,#start select,#language').forEach(el=>el.disabled=value)
+  $('start').setAttribute('aria-busy',String(value))
+ }
  lock(true)
  try{
   const {commits,partial}=demo?{commits:demoCommits(year)}:await collect(who,year)
   const stats=computeStats(commits,{year,who,mode:'me',repoCount:new Set(commits.map(c=>c.repo)).size,ai:demo?demoAi():undefined})
   stats.web=!demo
+  const strings=JSON.parse(JSON.stringify(STRINGS))
   for(const [k,l] of Object.entries(labels)){
-   const t=STRINGS[k]
+   const t=strings[k]
    t.home=l[0];t.demoIntro=l[13];t.intro=(partial?l[14]+' ':'')+l[12];t.footer='code-rewind {version}'
    if(!demo){
     const summary={
@@ -83,11 +93,26 @@ async function run(demo){
     t.shareText=(partial?l[14]+' ':'')+summary[k]
    }
   }
-  document.querySelector('.home').textContent=L[0]
-  window.REWIND={stats,strings:STRINGS,lang,version:'0.4.0',demo}
-  await import('./report.js')
+  sweep()
+  if(!motion.matches){
+   const exit=$('start').animate([{transform:'none',opacity:1},{transform:'scale(1.11)',opacity:0,filter:'blur(8px)'}],{duration:320,fill:'both',easing:'cubic-bezier(.4,0,.8,.4)'})
+   await exit.finished
+   exit.cancel()
+  }
   $('start').hidden=true
- }catch(e){console.error(e);$('status').textContent=L[e]||L[11];busy=false;lock(false)}
+  lock(false)
+  mountReport({stats,partial,strings,lang,version:'0.4.0',demo},()=>{
+   $('start').hidden=false
+   busy=false
+   translate($('language').value)
+   $('login').focus({preventScroll:true})
+  })
+ }catch(e){
+   $('start').hidden=false
+   if(typeof e!=='number')console.error(e)
+   $('status').textContent=L[e]||{zh:'生成报告时出错，请刷新后重试。',en:'Couldn’t build the report. Reload and try again.',ko:'리포트를 만들지 못했어요. 새로고침 후 다시 시도해 주세요.'}[lang]
+   busy=false;lock(false)
+ }
 }
 $('demo').onclick=()=>run(true)
 document.querySelector('form').onsubmit=e=>{e.preventDefault();run(false)}

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 mkdirSync('dist', { recursive: true })
-const files = ['ai.js', 'app.js', 'github.js', 'i18n.js', 'index.html', 'report.css', 'report.js', 'video.js']
+const files = ['ai.js', 'app.js', 'github.js', 'i18n.js', 'index.html', 'report.css', 'report.js', 'video.js', 'signal.js']
 const shared = ['stats.js', 'demo.js', 'languages.js', 'persona.js']
 for (const file of [...files, ...shared]) {
   const source = shared.includes(file) ? '../src' : 'public'

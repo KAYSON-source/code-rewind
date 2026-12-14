@@ -1,43 +1,63 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
-<meta name="generator" content="code-rewind">
-<title>code-rewind</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#030303">
+<meta name="description" content="Code Rewind — Your year on GitHub, visualized in light. Explore your public commits and save your own poster and video.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%23ff590c' d='M1 23l5-4-1 14H2zm9-6 5-4-1 20h-3zm9-6 5-4-1 26h-3zm9-6 6-5-2 33h-3z'/%3E%3C/svg%3E">
+<title>Code Rewind</title>
 <link rel="stylesheet" href="./report.css">
 </head>
 <body>
-<noscript><p class="noscript">Enable JavaScript to view your report.<br><span lang="ko">리포트를 보려면 자바스크립트를 켜 주세요.</span></p></noscript>
-
-<section id="story" class="story" aria-roledescription="carousel" hidden>
-  <div class="story-top">
-    <ol class="ticks" aria-hidden="true"></ol>
-    <div class="story-tools">
-      <a class="link home" href="./">首页</a><span class="langs"></span>
-      <button type="button" class="link" data-action="skip"></button>
-    </div>
-  </div>
-  <div class="slides" aria-live="polite"></div>
-  <div class="story-nav">
-    <button type="button" class="nav-btn" data-action="prev"></button>
-    <span class="hint"></span>
-    <button type="button" class="nav-btn primary" data-action="next"></button>
-  </div>
-</section>
-
-<main id="overview" class="overview" hidden></main>
-
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .7A11.5 11.5 0 0 0 8.36 23.1c.58.11.79-.25.79-.55v-2.14c-3.2.69-3.87-1.36-3.87-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.24 2.75.12 3.04.74.81 1.19 1.84 1.19 3.09 0 4.42-2.69 5.38-5.26 5.67.42.36.78 1.06.78 2.14v3.15c0 .31.21.67.79.55A11.5 11.5 0 0 0 12 .7"/></symbol>
+</svg>
+<noscript>请启用 JavaScript。 Enable JavaScript to view your report. 자바스크립트를 켜 주세요.</noscript>
+<header id="mast">
+ <a href="./" class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M1 23l5-4-1 14H2zm9-6 5-4-1 20h-3zm9-6 5-4-1 26h-3zm9-6 6-5-2 33h-3z"/></svg>Code Rewind</a>
+ <nav>
+  <label class="language">
+   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20M4 6.5h16M4 17.5h16"/></svg>
+   <span id="language-name"></span><i></i>
+   <select id="language" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option><option value="ko">한국어</option></select>
+  </label>
+  <a class="repo-link" aria-label="GitHub" href="https://github.com/KAYSON-source/code-rewind" target="_blank" rel="noopener"><svg><use href="#github"/></svg><span>GitHub</span></a>
+ </nav>
+</header>
 <main id="start">
-<header class="story-top"><ol class="ticks" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ol><nav class="langs"></nav></header>
-<section id="cover">
-<div id="mark" aria-hidden="true"></div>
-<h1 class="big print" data-text="code-rewind">code-rewind</h1>
-<p id="subtitle"></p>
-<form><input required id="login" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false"><select id="year"></select><button class="nav-btn primary" id="go"></button></form>
-<div id="status" role="status"></div>
-</section>
-<footer><button class="link" id="demo"></button><a class="link" href="https://github.com/KAYSON-source/code-rewind">GitHub</a></footer>
+ <section id="cover">
+  <div class="eyebrow">GITHUB &nbsp;/&nbsp; YEAR IN REVIEW</div>
+  <h1 id="headline"></h1>
+  <p id="subtitle"></p>
+  <form>
+   <div class="entry">
+    <svg aria-hidden="true"><use href="#github"/></svg>
+    <input id="login" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="status">
+    <label class="year"><select id="year"></select><i></i></label>
+    <button id="go" class="primary"></button>
+   </div>
+  </form>
+  <div class="below">
+   <button class="link" id="demo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 2.5L17 10 4 17.5Z"/></svg><span></span></button>
+   <div id="status" role="status"></div>
+  </div>
+ </section>
+ <div id="land">
+  <canvas id="wave" aria-hidden="true"></canvas>
+  <canvas id="glint" aria-hidden="true"></canvas>
+  <div id="pin"><span></span></div>
+  <div id="ruler" aria-hidden="true"></div>
+  <input type="range" id="probe" min="0" step="1" aria-label="Timeline">
+ </div>
 </main>
-<script type="module" src="./app.js"></script></body></html>
+<section id="story" class="story" aria-roledescription="carousel" hidden>
+ <div class="story-top"><ol class="ticks"></ol><span id="counter"></span><button class="link" data-action="skip"></button></div>
+ <div class="slides" aria-live="polite"></div>
+ <div class="story-nav"><button class="nav-btn" data-action="prev"></button><span class="hint"></span><button class="nav-btn primary" data-action="next"></button></div>
+</section>
+<main id="overview" hidden></main>
+<div id="shutter" aria-hidden="true"></div>
+<script type="module" src="./app.js"></script>
+</body></html>
