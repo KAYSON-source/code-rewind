@@ -147,9 +147,12 @@ form{margin-top:clamp(26px,4.35vh,64px);width:43.3vw}
 .ai-grid h3{font-size:1.14rem}
 .ai-grid p,.foot{color:#aaa;overflow-wrap:anywhere;font-size:.93rem;margin-top:1rem}
 .ai-grid .v{font-size:1.55rem;color:var(--accent);font-weight:600;margin-top:.3rem}
+.flight{position:fixed;inset:0;z-index:21;pointer-events:none;width:100%;height:100%}
+.calendar-chart{position:relative}
+.calendar-chart.projected svg{opacity:var(--reveal,0)}
+.pillars{pointer-events:none;position:absolute;width:108%;height:calc(100% + 24px);left:-4%;top:-12px}
+.active .calendar-chart circle{animation:none}
 .orbit{position:absolute;right:0;top:50%;transform:translateY(-50%);width:42%;height:min(58vh,40vw)}
-.active .orbit{animation:spin 26s linear infinite}
-@keyframes spin{from{transform:translateY(-50%) rotate(0)}to{transform:translateY(-50%) rotate(360deg)}}
 .slide-inner:has(.orbit){padding-right:43%}
 .sticker{font-size:clamp(2.6rem,6.3vw,7.8rem)}
 .badges,.words{list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:.5rem 1rem;margin-top:.85rem;padding:0}
@@ -258,8 +261,6 @@ dialog::backdrop{background:#000d;backdrop-filter:blur(10px)}
  .ai-grid p{margin-top:.5rem}
  .slide-inner:has(.orbit){padding:0}
  .orbit{position:relative;display:block;transform:none;width:100%;height:30vh}
- .active .orbit{animation-name:spin-mobile}
- @keyframes spin-mobile{to{transform:rotate(360deg)}}
  .poster-wrap{grid-template-columns:1fr;gap:1.2rem}
  .poster-wrap canvas{width:min(100%,35vh);margin:auto}
  .poster-wrap .lead{font-size:1.35rem;margin-bottom:.8rem}

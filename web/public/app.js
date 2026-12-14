@@ -2,7 +2,8 @@ import {computeStats} from './stats.js'
 import {demoCommits,demoAi} from './demo.js'
 import {commitFromSearch,displayNames} from './github.js'
 import {STRINGS} from './i18n.js'
-import { initLandscape, motion, sweep } from './signal.js'
+import { flyThrough } from './depth.js'
+import { initLandscape, motion } from './signal.js'
 import { mountReport } from './report.js'
 const $=id=>document.getElementById(id)
 const labels={
@@ -93,9 +94,9 @@ async function run(demo){
     t.shareText=(partial?l[14]+' ':'')+summary[k]
    }
   }
-  sweep()
   if(!motion.matches){
-   const exit=$('start').animate([{transform:'none',opacity:1},{transform:'scale(1.11)',opacity:0,filter:'blur(8px)'}],{duration:320,fill:'both',easing:'cubic-bezier(.4,0,.8,.4)'})
+   flyThrough()
+   const exit=$('start').animate([{transform:'none',opacity:1},{transform:'perspective(1000px) translateZ(245px) rotateX(-9deg)',opacity:0}],{duration:410,fill:'both',easing:'cubic-bezier(.4,0,.8,.4)'})
    await exit.finished
    exit.cancel()
   }

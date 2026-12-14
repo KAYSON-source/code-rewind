@@ -1,4 +1,5 @@
 import { activityWindow, series, terrain, drawSignal, sweep, motion } from './signal.js'
+import { raiseCalendar, spinOrbit, strands } from './depth.js'
 import {createVideo} from './video.js'
 
 export function mountReport(R, onHome) {
@@ -232,7 +233,7 @@ export function mountReport(R, onHome) {
 
     list.push(() => `
       <p class="lead">${esc(t.calendarLead)}</p>
-      <div class="chart">${calendarSvg()}</div>
+      <div class="chart calendar-chart">${calendarSvg()}</div>
       <p class="after">${esc(fill(t.calendarBusiest, { date: fmtDayLong(S.busiestDay.day), n: nf(S.busiestDay.commits) }))}</p>`)
 
     const range = lang !== 'zh' && S.streak.days===1 ? fmtDay(S.streak.start) : fill(t.streakRange, { start: fmtDay(S.streak.start), end: fmtDay(S.streak.end) })
@@ -335,6 +336,14 @@ export function mountReport(R, onHome) {
 
   // ---------- story control ----------
 
+  let orbitLines
+  let stopScene
+  function clearScene(keepFlight = false) {
+    stopScene?.()
+    stopScene = null
+    if (!keepFlight) document.querySelector('.flight')?.remove()
+  }
+  signal.addEventListener('abort', () => clearScene(), {once:true})
   let slides = []
   let current = 0
 
@@ -354,11 +363,13 @@ export function mountReport(R, onHome) {
     const old=current
     current=Math.max(0,Math.min(slides.length-1,i))
     if (!instant && current===old) return
+    clearScene(instant)
     const direction=current>=old?1:-1
     const all=slidesEl.children
     const slide=all[current]
     for (const el of all) {
       el.getAnimations().forEach(a=>a.cancel())
+      el.querySelector('.poster-wrap canvas')?.getAnimations().forEach(a=>a.cancel())
       el.classList.toggle('active',el===slide)
       el.inert=el!==slide
     }
@@ -371,8 +382,27 @@ export function mountReport(R, onHome) {
     story.querySelector('[data-action="prev"]').disabled=current===0
     story.querySelector('[data-action="next"]').textContent=current===slides.length-1?t.seeAll:t.next
     slide.scrollTop=0
-    paintSlide(slide)
+    paintSlide(slide,direction)
     if(instant||motion.matches)return
+    const chart = slide.querySelector('.calendar-chart')
+    const poster = slide.querySelector('.poster-wrap canvas')
+    const orbit = slide.querySelector('.orbit')
+    if (chart || poster || orbit) {
+      if (chart) stopScene = raiseCalendar(chart, direction)
+      all[old].animate([
+        {visibility:'visible',opacity:1,transform:'perspective(1100px) translateZ(0) rotateY(0deg)'},
+        {visibility:'visible',opacity:0,transform:`perspective(1100px) translate3d(${-direction*18}%,0,-360px) rotateY(${direction*38}deg)`}
+      ],{duration:345,easing:'cubic-bezier(.43,0,.62,1)'})
+      slide.animate([{opacity:0},{opacity:1}],{duration:300,delay:245,fill:'backwards'})
+      if (poster) {
+        poster.animate([
+          {transform:`perspective(1050px) translate3d(${direction*42}%,0,-390px) rotateY(${-direction*83}deg) rotateX(14deg)`},
+          {transform:`perspective(1050px) translate3d(0,0,20px) rotateY(${direction*6}deg) rotateX(-3deg)`,offset:.73},
+          {transform:'perspective(1050px) translate3d(0,0,0) rotateY(0deg) rotateX(0deg)'}
+        ], {duration:900,delay:220,easing:'cubic-bezier(.28,.6,.31,1)',fill:'backwards'})
+      }
+      return
+    }
     if(current!==old) {
       sweep(direction<0)
       all[old].animate([
@@ -387,33 +417,20 @@ export function mountReport(R, onHome) {
     countUp(slide)
   }
 
-  function paintSlide(slide){
-    const canvas=slide?.querySelector('canvas')
+  function paintSlide(slide,direction=1){
+    const canvas=slide?.querySelector('canvas:not(.pillars)')
     if(!canvas)return
     if(canvas.closest('.poster-wrap'))return drawPoster(canvas)
     const w=canvas.clientWidth,h=canvas.clientHeight
     if(!w||!h)return
-    const ctx=canvas.getContext('2d')
-    canvas.width=w*2;canvas.height=h*2;ctx.scale(2,2)
-    if(canvas.classList.contains('orbit')){
-      const radius=Math.min(w,h)*.32
-      const seed=Object.keys(t.personas).indexOf(S.persona.primary)+1
-      ctx.translate(w/2,h/2)
-      ctx.globalCompositeOperation='lighter'
-      for(let j=0;j<88;j++){
-        ctx.beginPath()
-        const shift=j/87
-        for(let k=0;k<=320;k++){
-          const a=k*Math.PI/160
-          const d=model.profile[Math.floor(k/320*(model.profile.length-1))]
-          const r=radius*(.9+(.14+.08*d)*Math.sin((3+seed%6)*a+shift*5)+.18*Math.sin(2*a-shift*4)+.1*Math.cos(7*a+shift*3))
-          ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)
-        }
-        ctx.strokeStyle='rgba(255,'+(50+75*shift)+',10,'+(.13+.45*shift)+')'
-        ctx.lineWidth=.75;ctx.stroke()
-      }
+    if (canvas.classList.contains('orbit')) {
+      stopScene?.()
+      orbitLines ??= strands(model.profile, Object.keys(t.personas).indexOf(S.persona.primary)+1)
+      stopScene = spinOrbit(canvas, orbitLines, direction)
       return
     }
+    const ctx=canvas.getContext('2d')
+    canvas.width=w*2;canvas.height=h*2;ctx.scale(2,2)
     const crest=drawSignal(ctx,w,h,model,68)
     const slider=canvas.parentElement.querySelector('input')
     const out=canvas.parentElement.querySelector('output')
@@ -434,7 +451,18 @@ export function mountReport(R, onHome) {
     }
     slider.oninput()
   }
-  const observer=new ResizeObserver(()=>paintSlide(slidesEl.querySelector('.active')))
+  const observer=new ResizeObserver(()=>{
+    if (story.hidden) return
+    const slide = slidesEl.querySelector('.active')
+    if (slide?.querySelector('.pillars')) clearScene()
+    paintSlide(slide)
+  })
+  listen(motion,'change',()=>{
+    clearScene()
+    if (story.hidden) return
+    for (const animation of slidesEl.getAnimations({subtree:true})) animation.cancel()
+    paintSlide(slidesEl.querySelector('.active'))
+  })
   observer.observe(slidesEl)
 
   function countUp(slide) {
@@ -469,6 +497,7 @@ export function mountReport(R, onHome) {
   }
 
   function openOverview() {
+    clearScene()
     story.hidden = true
     document.body.style.overflow = ''
     renderOverview()
